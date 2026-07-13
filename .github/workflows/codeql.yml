@@ -83,7 +83,7 @@ jobs:
       - name: Upload SARIF
         if: inputs.upload_sarif != false
         # v4 (codeql-bundle-v2.25.2)
-        uses: github/codeql-action/upload-sarif@7211b7c8077ea37d8641b6271f6a365a22a5fbfa
+        uses: github/codeql-action/upload-sarif@99df26d4f13ea111d4ec1a7dddef6063f76b97e9
         with:
           sarif_file: codeql-results
           category: "/language:${{ matrix.language }}"
