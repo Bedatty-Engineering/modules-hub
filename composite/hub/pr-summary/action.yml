@@ -9,7 +9,26 @@ inputs:
   github-token:
     description: "Token with `pull-requests: write`."
     required: false
-    default: ${{ github.token }}
+  expected-bot-login:
+    description: Expected GitHub login for the token. Empty disables the identity check.
+    required: false
+    default: ""
+  pull-request-number:
+    description: Pull request number override for workflow_run events.
+    required: false
+    default: ""
+  source-run-id:
+    description: Workflow run ID whose checks and annotations should be summarized.
+    required: false
+    default: ""
+  validation-results-file:
+    description: JSON file with detailed validation outcomes for workflow_run reporting.
+    required: false
+    default: ""
+  commitlint-result:
+    description: Outcome of the PR commit message check.
+    required: false
+    default: "skipped"
   title-result:
     description: Outcome of the PR title check.
     required: false
@@ -87,9 +106,9 @@ runs:
       shell: bash
       env:
         GH_TOKEN: ${{ inputs.github-token }}
-        PR_NUMBER: ${{ github.event.pull_request.number }}
+        PR_NUMBER: ${{ inputs.pull-request-number || github.event.pull_request.number }}
         REPO: ${{ github.repository }}
-        RUN_ID: ${{ github.run_id }}
+        RUN_ID: ${{ inputs.source-run-id || github.run_id }}
         TITLE: ${{ inputs.title-result }}
         TITLE_MSG: ${{ inputs.title-message }}
         DESCRIPTION: ${{ inputs.description-result }}
@@ -105,6 +124,9 @@ runs:
         FINDINGS_ONLY: ${{ inputs.findings-only }}
         POST: ${{ inputs.post-comment }}
         MARKER: ${{ inputs.marker }}
+        EXPECTED_BOT_LOGIN: ${{ inputs.expected-bot-login }}
+        VALIDATION_RESULTS_FILE: ${{ inputs.validation-results-file }}
+        COMMITLINT: ${{ inputs.commitlint-result }}
       run: |
         set -euo pipefail
 
@@ -114,14 +136,32 @@ runs:
             success) printf '✅' ;;
             failure) printf '❌' ;;
             skipped) printf '⚪' ;;
+            cancelled|timed_out|action_required) printf '❌' ;;
+            neutral) printf '➖' ;;
             *)       printf '❔' ;;
           esac
         }
 
         find_comment() {
-          gh api --paginate "repos/$REPO/issues/$PR_NUMBER/comments" \
-            --jq ".[] | select(.body | startswith(\"$MARKER\")) | .id" \
-            | head -n1 || true
+          local comments
+          comments=$(gh api --paginate "repos/$REPO/issues/$PR_NUMBER/comments" \
+            --jq '.[] | {id, login: .user.login, body}')
+          printf '%s\n' "$comments" | jq -sr --arg marker "$MARKER" --arg bot "$BOT_LOGIN" \
+            '[.[] | select(.body | startswith($marker)) | select(.login == $bot) | .id][0] // empty'
+        }
+
+        cleanup_summary_comments() {
+          local comments keep_id comment_id
+          comments=$(gh api --paginate "repos/$REPO/issues/$PR_NUMBER/comments" \
+            --jq '.[] | {id, login: .user.login, body}')
+          keep_id=$(printf '%s\n' "$comments" | jq -sr --arg marker "$MARKER" --arg bot "$BOT_LOGIN" \
+            '[.[] | select(.body | startswith($marker)) | select(.login == $bot) | .id][0] // empty')
+          while IFS= read -r comment_id; do
+            [ -z "$comment_id" ] && continue
+            [ "$comment_id" = "$keep_id" ] && continue
+            gh api -X DELETE "repos/$REPO/issues/comments/$comment_id" >/dev/null
+          done < <(printf '%s\n' "$comments" | jq -sr --arg marker "$MARKER" \
+            '.[] | select(.body | startswith($marker)) | .id')
         }
 
         # Fetch annotations for every completed job in the run, excluding the
@@ -176,6 +216,20 @@ runs:
           )
         }
 
+        BOT_LOGIN="$EXPECTED_BOT_LOGIN"
+        if { [ "${POST,,}" = "true" ] || [ "${FINDINGS_ONLY,,}" = "true" ]; } && [ -z "${GH_TOKEN:-}" ]; then
+          echo "::error::A bot token with pull-requests:write is required to post or update the PR summary."
+          exit 1
+        fi
+        if [ -n "${GH_TOKEN:-}" ] && { [ "${POST,,}" = "true" ] || [ "${FINDINGS_ONLY,,}" = "true" ]; }; then
+          actual_login=$(gh api user --jq '.login')
+          if [ -n "$EXPECTED_BOT_LOGIN" ] && [ "$actual_login" != "$EXPECTED_BOT_LOGIN" ]; then
+            echo "::error::PR comments must use $EXPECTED_BOT_LOGIN (token authenticated as $actual_login)."
+            exit 1
+          fi
+          BOT_LOGIN="$actual_login"
+        fi
+
         # ── Phase 2: findings-only update ─────────────────────────────────────
         if [ "${FINDINGS_ONLY,,}" = "true" ]; then
           if [ -z "${PR_NUMBER:-}" ] || [ -z "${RUN_ID:-}" ]; then
@@ -183,42 +237,81 @@ runs:
             exit 0
           fi
 
+          cleanup_summary_comments
           existing_id=$(find_comment)
-          if [ -z "$existing_id" ]; then
-            echo "No existing summary comment found; skipping findings update."
-            exit 0
-          fi
 
           findings_block=$(mktemp)
           fetch_findings "$findings_block"
 
-          if [ -s "$findings_block" ]; then
-            # Strip the old findings section (everything from the '---' separator
-            # onwards) then append freshly fetched findings.
-            existing_body=$(gh api \
-              "repos/$REPO/issues/comments/$existing_id" --jq '.body')
-            base_body=$(printf '%s' "$existing_body" \
-              | awk '/^---$/{exit} {print}')
+          # Rebuild the status table from every completed validation job in this run.
+          checks_block=$(mktemp)
+          {
+            echo "### Workflow checks"
+            echo
+            echo "| Check | Result |"
+            echo "|---|---|"
+          } > "$checks_block"
+          if [ -z "$existing_id" ] && [ -n "$VALIDATION_RESULTS_FILE" ] && [ -f "$VALIDATION_RESULTS_FILE" ]; then
+            while IFS=$'\t' read -r check_name result; do
+              [ -z "$check_name" ] && continue
+              printf '| %s | %s `%s` |\n' "$check_name" "$(icon "$result")" "$result" >> "$checks_block"
+            done < <(jq -r '
+              [
+                ["Commit messages", .commitlint],
+                ["PR title", .title],
+                ["PR description", .description],
+                ["Source branch", .source],
+                ["PR size", .size],
+                ["Auto-label", .label],
+                ["Assignee", .assignee]
+              ][] | @tsv
+            ' "$VALIDATION_RESULTS_FILE")
+          fi
+          while IFS=$'\t' read -r job_name result; do
+            [ -z "$job_name" ] && continue
+            printf '| %s | %s `%s` |\n' "$job_name" "$(icon "$result")" "$result" >> "$checks_block"
+          done < <(
+            gh api "repos/$REPO/actions/runs/$RUN_ID/jobs" --paginate \
+              --jq '.jobs[] | select(.status == "completed") | select(.name | test("PR (summary|findings)|Auto-approve|Prepare validation report data") | not) | [.name, .conclusion] | @tsv' 2>/dev/null || true
+          )
 
-            comment_file=$(mktemp)
-            {
-              echo "$MARKER"
-              printf '%s\n' "$base_body"
+          if [ -n "$existing_id" ]; then
+            existing_body=$(gh api "repos/$REPO/issues/comments/$existing_id" --jq '.body')
+            base_body=$(printf '%s' "$existing_body" \
+              | awk -v marker="$MARKER" 'NR == 1 && $0 == marker {next} /^---$/{exit} {print}')
+          else
+            existing_body=""
+            base_body="## PR Validation Summary"
+            base_body+=$'\n\n[View workflow run](https://github.com/'"$REPO"'/actions/runs/'"$RUN_ID"')'
+          fi
+          comment_file=$(mktemp)
+          {
+            echo "$MARKER"
+            printf '%s\n' "$base_body"
+            echo
+            cat "$checks_block"
+            if [ -s "$findings_block" ]; then
               echo
               echo "---"
               echo
               echo "### 🔍 Findings"
               echo
               cat "$findings_block"
-            } > "$comment_file"
+            fi
+          } > "$comment_file"
 
+          if [ -n "$existing_id" ] && [ "$(cat "$comment_file")" = "$existing_body" ]; then
+            echo "Validation summary is unchanged; no comment update needed."
+          elif [ -z "$existing_id" ]; then
+            gh api -X POST "repos/$REPO/issues/$PR_NUMBER/comments" \
+              -F body=@"$comment_file" >/dev/null
+            echo "Posted bot validation summary with all workflow results."
+          else
             gh api -X PATCH "repos/$REPO/issues/comments/$existing_id" \
               -F body=@"$comment_file" >/dev/null
-            echo "Updated comment with findings."
-            rm -f "$comment_file"
-          else
-            echo "No findings to report."
+            echo "Updated bot comment with validation results."
           fi
+          rm -f "$comment_file" "$checks_block"
 
           rm -f "$findings_block"
           exit 0
@@ -226,7 +319,7 @@ runs:
 
         # ── Phase 1: post hygiene table ────────────────────────────────────────
         overall="success"
-        for r in "$TITLE" "$DESCRIPTION" "$SOURCE" "$SIZE" "$LABEL" "$ASSIGNEE"; do
+        for r in "$COMMITLINT" "$TITLE" "$DESCRIPTION" "$SOURCE" "$SIZE" "$LABEL" "$ASSIGNEE"; do
           [ "$r" = "failure" ] && overall="failure"
         done
 
@@ -250,6 +343,7 @@ runs:
                 fi
               fi
             }
+            print_err "Commit messages" "$COMMITLINT" ""
             print_err "PR title"       "$TITLE"       "$TITLE_MSG"
             print_err "PR description" "$DESCRIPTION" "$DESCRIPTION_MSG"
             print_err "Source branch"  "$SOURCE"      "$SOURCE_MSG"
@@ -267,6 +361,7 @@ runs:
           echo
           echo "| Check | Result |"
           echo "|---|---|"
+          echo "| Commit messages | $(icon "$COMMITLINT") \`$COMMITLINT\` |"
           echo "| PR title | $(icon "$TITLE") \`$TITLE\` |"
           echo "| PR description | $(icon "$DESCRIPTION") \`$DESCRIPTION\` |"
           echo "| Source branch | $(icon "$SOURCE") \`$SOURCE\` |"
@@ -289,11 +384,17 @@ runs:
           exit 0
         fi
 
+        cleanup_summary_comments
         existing_id=$(find_comment)
         if [ -n "$existing_id" ]; then
-          gh api -X PATCH "repos/$REPO/issues/comments/$existing_id" \
-            -F body=@"$comment_file" >/dev/null
-          echo "Updated existing summary comment ($existing_id)."
+          existing_body=$(gh api "repos/$REPO/issues/comments/$existing_id" --jq '.body')
+          if [ "$(cat "$comment_file")" = "$existing_body" ]; then
+            echo "Validation summary is unchanged; no comment update needed."
+          else
+            gh api -X PATCH "repos/$REPO/issues/comments/$existing_id" \
+              -F body=@"$comment_file" >/dev/null
+            echo "Updated existing bot summary comment ($existing_id)."
+          fi
         else
           gh api -X POST "repos/$REPO/issues/$PR_NUMBER/comments" \
             -F body=@"$comment_file" >/dev/null

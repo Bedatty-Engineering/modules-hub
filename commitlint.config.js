@@ -16,6 +16,7 @@ export default {
         "modules",   // composite/modules/** and .github/workflows/modules/**
         "release",   // .releaserc.json, package.json, commitlint config
         "deps",      // dependency updates (npm)
+        "deps-dev",  // development dependency updates (Dependabot)
         "docs",      // docs/**
       ],
     ],
