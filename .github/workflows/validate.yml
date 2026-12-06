@@ -129,13 +129,13 @@ permissions:
   actions: read
 
 jobs:
-  # ----------------- Tier 0: PR Hygiene Gate (PR only) -----------------
+  # ----------------- Tier 0: Blocking Checks (PR only) -----------------
   # Single gate that combines commit-message lint, PR title, description,
   # and (optional) source-branch checks. Downstream jobs use a simple
   # `needs: pr-hygiene` so a hygiene failure fails fast and saves compute
   # on the heavier tiers.
   pr-hygiene:
-    name: PR hygiene
+    name: Blocking checks
     runs-on: ubuntu-latest
     if: inputs.is_pull_request && github.event.pull_request.draft != true
     outputs:
