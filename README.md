@@ -10,6 +10,7 @@ Shared **GitHub Actions**: reusable workflows under `.github/workflows/` and com
 | What | Where |
 |------|--------|
 | Reusable workflows | `.github/workflows/*.yml` |
+| Go binary releases | [`go-binary-release.yml`](.github/workflows/go-binary-release.yml) ([caller guide](docs/go-binary-release.md)) |
 | Composite actions | `composite/**/action.yml` (each folder usually has a `README.md`) |
 | Agent / contributor rules | [`AGENTS.md`](AGENTS.md) |
 | Detailed conventions | [`.cursor/composite-actions.mdc`](.cursor/composite-actions.mdc), [`.cursor/reusable-workflows.mdc`](.cursor/reusable-workflows.mdc) |
@@ -54,6 +55,16 @@ New `validate.yml` platform-check inputs:
 - `enable_codeql` (default `true`): run the reusable CodeQL workflow when the changed-file detector finds supported languages.
 
 When these are disabled, the reusable still runs PR hygiene, commitlint, PR title/description validation, source-branch validation, advisory checks, and PR summary. The internal changed-file detector still runs so downstream conditionals remain stable, but the disabled platform jobs are intentionally skipped.
+
+## Automatic PR approval
+
+For pull requests targeting `main`, `self-validate.yml` can submit an approval
+as `bedatty-bot` after every reported check for the current commit passes. It
+only approves authors listed in the organization variable
+`PR_AUTO_APPROVE_USERS`, using comma-, semicolon-, space-, or newline-separated
+GitHub logins. The organization secret `REPOSITORY_OPERATOR` supplies the bot
+identity. Drafts, unlisted authors, failed checks, changed commits, and runs
+without that secret are not approved automatically.
 
 Composites under `composite/` are normally reached **through** those workflows (`uses: ./composite/…` inside this repo). To call a composite directly from your own workflow YAML, use `<org>/modules-hub/composite/<domain>/<action>@<ref>` — see the `README.md` next to that action for inputs.
 
