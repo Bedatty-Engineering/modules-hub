@@ -47,8 +47,9 @@ publishes the tag that triggered it and does not create or move tags.
 
 ## Permissions and action choice
 
-The caller grants `contents: write` only to the release job. The reusable
-workflow uses the caller's `GITHUB_TOKEN` to create the release and upload its
+The caller grants `contents: write` only to the release job. Checkout does not
+persist its credentials; the reusable workflow passes the caller's
+`GITHUB_TOKEN` only to the publishing step to create the release and upload its
 archives. No additional secrets are required.
 
 The workflow uses the GoReleaser Marketplace action, pinned to a commit SHA. It
