@@ -59,14 +59,14 @@ jobs:
 
       - name: Initialize CodeQL
         # v4 (codeql-bundle-v2.25.2)
-        uses: github/codeql-action/init@7211b7c8077ea37d8641b6271f6a365a22a5fbfa
+        uses: github/codeql-action/init@915412ff23e8b7659517e607487dbeae018f2934
         with:
           languages: ${{ matrix.language }}
           queries: ${{ inputs.queries || 'security-extended' }}
 
       - name: Perform CodeQL Analysis
         # v4 (codeql-bundle-v2.25.2)
-        uses: github/codeql-action/analyze@7211b7c8077ea37d8641b6271f6a365a22a5fbfa
+        uses: github/codeql-action/analyze@915412ff23e8b7659517e607487dbeae018f2934
         with:
           category: "/language:${{ matrix.language }}"
           output: codeql-results
