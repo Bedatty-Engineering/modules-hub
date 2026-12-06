@@ -10,6 +10,7 @@ Shared **GitHub Actions**: reusable workflows under `.github/workflows/` and com
 | What | Where |
 |------|--------|
 | Reusable workflows | `.github/workflows/*.yml` |
+| Go binary releases | [`go-binary-release.yml`](.github/workflows/go-binary-release.yml) ([caller guide](docs/go-binary-release.md)) |
 | Composite actions | `composite/**/action.yml` (each folder usually has a `README.md`) |
 | Agent / contributor rules | [`AGENTS.md`](AGENTS.md) |
 | Detailed conventions | [`.cursor/composite-actions.mdc`](.cursor/composite-actions.mdc), [`.cursor/reusable-workflows.mdc`](.cursor/reusable-workflows.mdc) |
