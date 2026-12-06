@@ -1,0 +1,52 @@
+name: Go Binary Release [Reusable]
+
+on:
+  workflow_call:
+    inputs:
+      go_version_file:
+        description: Path to the caller's go.mod file
+        required: false
+        type: string
+        default: go.mod
+      goreleaser_version:
+        description: GoReleaser CLI version to install
+        required: false
+        type: string
+        default: v2.20.4
+      dry_run:
+        description: Build snapshot archives without publishing a release
+        required: false
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+
+jobs:
+  release:
+    name: Build and publish binary archives
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      # ----------------- Checkout -----------------
+      - name: Checkout caller repository
+        uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd # v6.0.2
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+
+      - name: Set up Go
+        uses: actions/setup-go@b7ad1dad31e06c5925ef5d2fc7ad053ef454303e # v7.0.0
+        with:
+          go-version-file: ${{ inputs.go_version_file }}
+          cache: false
+
+      # ----------------- Build and Publish -----------------
+      - name: Build and publish release
+        uses: goreleaser/goreleaser-action@a4f02ab5355a589de60d917a659ce617ed19b3de # v7.3.0
+        with:
+          version: ${{ inputs.goreleaser_version }}
+          args: ${{ inputs.dry_run && 'release --clean --snapshot' || 'release --clean' }}
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
