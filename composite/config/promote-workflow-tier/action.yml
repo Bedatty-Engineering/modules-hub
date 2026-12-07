@@ -1,0 +1,180 @@
+name: Promote workflow tier [composite]
+description: Materializes a stable release on a tier branch with matching internal composite refs.
+
+inputs:
+  tag:
+    description: Stable release tag to promote.
+    required: true
+  source-sha:
+    description: Commit resolved from the stable release tag.
+    required: true
+  tier:
+    description: Tier branch to update (tier-0, tier-1, or tier-2).
+    required: true
+  dry-run:
+    description: Preview the tier tree without committing or pushing.
+    required: false
+    default: "false"
+  allow-rollback:
+    description: Allow replacing a newer tier release with an older stable tag.
+    required: false
+    default: "false"
+  github-token:
+    description: "bedatty-bot token with contents: write permission."
+    required: true
+  gpg-private-key:
+    description: Armored GPG private key used to sign the tier commit.
+    required: true
+  gpg-passphrase:
+    description: Passphrase for the signing key, if it has one.
+    required: false
+    default: ""
+
+outputs:
+  promoted:
+    description: Whether this action pushed a tier commit.
+    value: ${{ steps.promote.outputs.promoted }}
+  commit-sha:
+    description: New tier commit SHA, empty for previews and no-op runs.
+    value: ${{ steps.promote.outputs.commit_sha }}
+
+runs:
+  using: composite
+  steps:
+    - name: Checkout release tree
+      uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      with:
+        ref: ${{ inputs.source-sha }}
+        fetch-depth: 0
+        token: ${{ inputs.github-token }}
+        persist-credentials: true
+
+    - name: Configure signed bot commits
+      if: inputs.dry-run != 'true'
+      uses: Bedatty-Engineering/modules-hub/composite/config/setup-gpg@v1
+      with:
+        gpg_private_key: ${{ inputs.gpg-private-key }}
+        gpg_passphrase: ${{ inputs.gpg-passphrase }}
+        git_identity_token: ${{ inputs.github-token }}
+
+    - name: Materialize tier tree
+      id: promote
+      shell: bash
+      env:
+        TAG: ${{ inputs.tag }}
+        SOURCE_SHA: ${{ inputs.source-sha }}
+        TIER: ${{ inputs.tier }}
+        DRY_RUN: ${{ inputs.dry-run }}
+        ALLOW_ROLLBACK: ${{ inputs.allow-rollback }}
+        GITHUB_ACTION_PATH: ${{ github.action_path }}
+      run: |
+        set -euo pipefail
+
+        case "$TIER" in
+          tier-0|tier-1|tier-2) ;;
+          *) echo "::error::Unsupported tier: $TIER"; exit 1 ;;
+        esac
+        if [[ ! "$TAG" =~ ^v[0-9]+\.[0-9]+\.[0-9]+$ ]]; then
+          echo "::error::Only stable semantic-version tags can be promoted: $TAG"
+          exit 1
+        fi
+        if ! git cat-file -e "${SOURCE_SHA}^{commit}"; then
+          echo "::error::Release commit is not available: $SOURCE_SHA"
+          exit 1
+        fi
+        if ! git fetch --tags origin "refs/tags/$TAG:refs/tags/$TAG"; then
+          echo "::error::Release tag does not exist on origin: $TAG"
+          exit 1
+        fi
+        tag_sha="$(git rev-parse "$TAG^{commit}")"
+        if [[ "$tag_sha" != "$(git rev-parse "$SOURCE_SHA^{commit}")" ]]; then
+          echo "::error::Source SHA does not match release tag $TAG."
+          exit 1
+        fi
+
+        tier_ref="refs/heads/$TIER"
+        remote_ref="refs/remotes/origin/$TIER"
+        remote_refs="$RUNNER_TEMP/tier-refs"
+        git ls-remote --heads origin "$tier_ref" > "$remote_refs"
+        previous_sha="$(awk 'NR == 1 { print $1 }' "$remote_refs")"
+
+        if [[ -n "$previous_sha" ]]; then
+          git fetch origin "$tier_ref:$remote_ref"
+          previous_subject="$(git log -1 --format=%s "$remote_ref")"
+          if [[ ! "$previous_subject" =~ ^chore\(release\):\ promote\ (v[0-9]+\.[0-9]+\.[0-9]+)\ to\ tier-[0-2]$ ]]; then
+            echo "::error::The existing $TIER branch was not created by tier promotion."
+            exit 1
+          fi
+          previous_tag="${BASH_REMATCH[1]}"
+          newest_tag="$(printf '%s\n' "$previous_tag" "$TAG" | sort -V | tail -n 1)"
+          if [[ "$newest_tag" == "$previous_tag" && "$previous_tag" != "$TAG" && "$ALLOW_ROLLBACK" != "true" ]]; then
+            echo "::notice::$TIER already contains $previous_tag; ignoring stale promotion $TAG."
+            echo "promoted=false" >> "$GITHUB_OUTPUT"
+            echo "commit_sha=" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+          git checkout --detach "$previous_sha"
+          git read-tree --reset -u "${SOURCE_SHA}^{tree}"
+        else
+          echo "Initializing $TIER from $TAG."
+          git checkout --orphan tier-promotion
+          git read-tree --reset -u "${SOURCE_SHA}^{tree}"
+        fi
+
+        python3 - "$TIER" <<'PY'
+        from pathlib import Path
+        import re
+        import sys
+
+        tier = sys.argv[1]
+        ref_pattern = re.compile(
+            r"(?m)^(\s*uses:\s*Bedatty-Engineering/modules-hub/composite/[^@\s]+@)v\d+(?:\.\d+\.\d+)?(?=\s*(?:#.*)?$)"
+        )
+        internal_ref_pattern = re.compile(
+            r"(?m)^\s*uses:\s*Bedatty-Engineering/modules-hub/composite/[^@\s]+@(\S+)"
+        )
+        files = list(Path(".github/workflows").rglob("*.yml"))
+        files += list(Path("composite").rglob("*.yml"))
+        replacements = 0
+        for path in files:
+            content = path.read_text()
+            updated, count = ref_pattern.subn(lambda match: f"{match.group(1)}{tier}", content)
+            if count:
+                path.write_text(updated)
+                replacements += count
+
+        invalid = []
+        for path in files:
+            for line_number, line in enumerate(path.read_text().splitlines(), start=1):
+                match = internal_ref_pattern.search(line)
+                if match and match.group(1) != tier:
+                    invalid.append(f"{path}:{line_number}: {match.group(1)}")
+        if invalid:
+            print("Internal composite references do not match the target tier:", file=sys.stderr)
+            print("\n".join(invalid), file=sys.stderr)
+            raise SystemExit(1)
+        print(f"Updated {replacements} internal composite reference(s) to @{tier}.")
+        PY
+        git add -A
+
+        if git diff --cached --quiet; then
+          echo "::notice::$TIER already matches $TAG; nothing to promote."
+          echo "promoted=false" >> "$GITHUB_OUTPUT"
+          echo "commit_sha=" >> "$GITHUB_OUTPUT"
+          exit 0
+        fi
+
+        git diff --cached --stat
+        if [[ "$DRY_RUN" == "true" ]]; then
+          echo "Preview only: $TIER would receive $TAG."
+          echo "promoted=false" >> "$GITHUB_OUTPUT"
+          echo "commit_sha=" >> "$GITHUB_OUTPUT"
+          exit 0
+        fi
+
+        git commit -S -m "chore(release): promote $TAG to $TIER"
+        commit_sha="$(git rev-parse HEAD)"
+        git push origin "HEAD:$tier_ref"
+        echo "promoted=true" >> "$GITHUB_OUTPUT"
+        echo "commit_sha=$commit_sha" >> "$GITHUB_OUTPUT"
+        echo "Promoted $TAG to $TIER at $commit_sha."

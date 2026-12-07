@@ -1,0 +1,32 @@
+name: Promote workflow tiers
+
+on:
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: Stable release tag, for example v1.2.3.
+        required: true
+        type: string
+      dry_run:
+        description: Preview all tier updates without pushing.
+        required: false
+        default: true
+        type: boolean
+      allow_rollback:
+        description: Allow promoting a tag older than a tier's current release.
+        required: false
+        default: false
+        type: boolean
+
+permissions:
+  contents: read
+
+jobs:
+  promote:
+    if: github.ref == 'refs/heads/main'
+    uses: ./.github/workflows/tier-promotion.yml
+    with:
+      tag: ${{ inputs.tag }}
+      dry_run: ${{ inputs.dry_run }}
+      allow_rollback: ${{ inputs.allow_rollback }}
+    secrets: inherit
