@@ -19,21 +19,44 @@ runs:
       with:
         node-version: "lts/*"
         cache: npm
+        cache-dependency-path: ${{ github.action_path }}/../../../package-lock.json
 
     - name: Install dependencies
       shell: bash
-      run: npm ci
+      env:
+        MODULES_HUB_ROOT: ${{ github.action_path }}/../../..
+      run: npm ci --prefix "$MODULES_HUB_ROOT"
 
     - name: Lint commits
       shell: bash
       env:
         PR_BASE_SHA: ${{ inputs.pr-base-sha }}
         PR_HEAD_SHA: ${{ inputs.pr-head-sha }}
+        MODULES_HUB_ROOT: ${{ github.action_path }}/../../..
       run: |
         set -euo pipefail
         BASE=$(git merge-base "$PR_BASE_SHA" "$PR_HEAD_SHA")
         echo "Linting commit range: ${BASE}..${PR_HEAD_SHA}"
-        npx commitlint \
+        config=""
+        for candidate in \
+          "$GITHUB_WORKSPACE/commitlint.config.js" \
+          "$GITHUB_WORKSPACE/commitlint.config.cjs" \
+          "$GITHUB_WORKSPACE/commitlint.config.mjs" \
+          "$GITHUB_WORKSPACE/.commitlintrc" \
+          "$GITHUB_WORKSPACE/.commitlintrc.json" \
+          "$GITHUB_WORKSPACE/.commitlintrc.yaml" \
+          "$GITHUB_WORKSPACE/.commitlintrc.yml"; do
+          if [[ -f "$candidate" ]]; then
+            config="$candidate"
+            break
+          fi
+        done
+        if [[ -z "$config" ]]; then
+          config="$MODULES_HUB_ROOT/commitlint.config.js"
+        fi
+
+        "$MODULES_HUB_ROOT/node_modules/.bin/commitlint" \
+          --config "$config" \
           --from "${BASE}" \
           --to   "${PR_HEAD_SHA}" \
           --verbose

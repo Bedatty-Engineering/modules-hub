@@ -3,8 +3,9 @@
 <td><h1>commitlint</h1></td>
 </tr></table>
 
-Composite action that sets up Node.js, installs npm dependencies, and runs
-[commitlint](https://commitlint.js.org/) on every commit in a pull request range.
+Composite action that runs [commitlint](https://commitlint.js.org/) on every
+commit in a pull request range. It installs the pinned CLI from this repository,
+so consumer repositories do not need Node.js files or dependencies.
 
 ## Usage
 
@@ -33,6 +34,6 @@ Composite action that sets up Node.js, installs npm dependencies, and runs
 
 ## How it works
 
-1. Installs Node.js LTS and caches the npm store.
-2. Runs `npm ci` to install project dependencies (including `commitlint` and its config).
+1. Installs Node.js LTS and caches dependencies from this repository's lockfile.
+2. Uses the consumer's commitlint config when present; otherwise, it uses this repository's config.
 3. Resolves the true merge-base with `git merge-base` and lints every commit in that range.
