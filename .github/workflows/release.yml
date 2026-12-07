@@ -38,6 +38,7 @@ jobs:
       inputs.ref == github.ref_name
     runs-on: ubuntu-latest
     timeout-minutes: 30
+    environment: ${{ inputs.ref == 'dev' && 'alpha' || inputs.ref == 'stg' && 'beta' || 'stable' }}
     outputs:
       new_release_published: ${{ steps.release-status.outputs.new_release_published }}
       new_release_git_tag: ${{ steps.release-status.outputs.new_release_git_tag }}

@@ -123,11 +123,12 @@ jobs:
           gpg-passphrase: ${{ secrets.GPG_PASSPHRASE }}
 
   promote-tier-0:
-    name: Promote tier-0 (canary)
+    name: Promote tier-0
     if: ${{ !inputs.dry_run }}
     needs: resolve-release
     runs-on: ubuntu-latest
     timeout-minutes: 15
+    environment: tier-0
     concurrency:
       group: tier-0-promotion-${{ github.repository }}
       cancel-in-progress: false
