@@ -1,3 +1,18 @@
+## [1.5.2](https://github.com/Bedatty-Engineering/modules-hub/compare/v1.5.1...v1.5.2) (2026-12-07)
+
+### Bug Fixes
+
+* **config:** restrict release workflow refs ([27fd735](https://github.com/Bedatty-Engineering/modules-hub/commit/27fd73526d5085e390af773f0fb976f4f4375e71))
+* **config:** secure release workflow and update dependencies ([#129](https://github.com/Bedatty-Engineering/modules-hub/issues/129)) ([ea12f3f](https://github.com/Bedatty-Engineering/modules-hub/commit/ea12f3f60a6f1e45631b428c1823a4fa0e2a487a))
+* **config:** wait for running checks before approval ([11ecb1d](https://github.com/Bedatty-Engineering/modules-hub/commit/11ecb1d9a2eeddd4147ffa1717148a8a4cf57939))
+* **config:** wrap auto-approval jq filters ([5aa3535](https://github.com/Bedatty-Engineering/modules-hub/commit/5aa35358d860474942ec832e845817a378b8a871))
+* **release:** restore compatible changelog preset ([efa98f5](https://github.com/Bedatty-Engineering/modules-hub/commit/efa98f5f542d0050dccbd484aa9105eba3b52717))
+* **release:** restore compatible changelog preset ([#130](https://github.com/Bedatty-Engineering/modules-hub/issues/130)) ([c35acdf](https://github.com/Bedatty-Engineering/modules-hub/commit/c35acdf8799d5fb139f55a15c4f0848c8bbbf81a))
+
+### Authors
+
+- @bedatty
+
 ## [1.5.1](https://github.com/Bedatty-Engineering/modules-hub/compare/v1.5.0...v1.5.1) (2026-12-07)
 
 ### Authors
