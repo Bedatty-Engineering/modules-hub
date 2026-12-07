@@ -14,6 +14,13 @@ on:
         required: true
       GPG_PASSPHRASE:
         required: false
+    outputs:
+      new_release_published:
+        description: Whether this run published a new stable release.
+        value: ${{ jobs.release.outputs.new_release_published }}
+      new_release_git_tag:
+        description: Stable release tag published by this run.
+        value: ${{ jobs.release.outputs.new_release_git_tag }}
 
 permissions:
   contents: write
@@ -31,6 +38,10 @@ jobs:
       inputs.ref == github.ref_name
     runs-on: ubuntu-latest
     timeout-minutes: 30
+    environment: ${{ inputs.ref == 'dev' && 'alpha' || inputs.ref == 'stg' && 'beta' || 'stable' }}
+    outputs:
+      new_release_published: ${{ steps.release-status.outputs.new_release_published }}
+      new_release_git_tag: ${{ steps.release-status.outputs.new_release_git_tag }}
     steps:
       - name: Verify release bot credentials
         env:
@@ -76,12 +87,51 @@ jobs:
           gpg_passphrase: ${{ secrets.GPG_PASSPHRASE }}
           git_identity_token: ${{ secrets.REPOSITORY_OPERATOR }}
 
+      - name: Capture latest stable release
+        id: before-release
+        shell: bash
+        run: |
+          set -euo pipefail
+          git fetch --tags --force origin
+          latest_stable_tag() {
+            git tag --list 'v[0-9]*.[0-9]*.[0-9]*' --sort=version:refname \
+              | grep -E '^v[0-9]+\.[0-9]+\.[0-9]+$' \
+              | tail -n 1 || true
+          }
+          echo "tag=$(latest_stable_tag)" >> "$GITHUB_OUTPUT"
+
       - name: Semantic release
+        id: semantic-release
         uses: Bedatty-Engineering/modules-hub/composite/config/semantic-release@v1
         with:
           target_ref: ${{ inputs.ref }}
           stable_ref: main
           github_token: ${{ secrets.REPOSITORY_OPERATOR }}
+
+      - name: Detect new stable release
+        id: release-status
+        if: inputs.ref == 'main'
+        env:
+          PREVIOUS_STABLE_TAG: ${{ steps.before-release.outputs.tag }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          git fetch --tags --force origin
+          latest_stable_tag() {
+            git tag --list 'v[0-9]*.[0-9]*.[0-9]*' --sort=version:refname \
+              | grep -E '^v[0-9]+\.[0-9]+\.[0-9]+$' \
+              | tail -n 1 || true
+          }
+          current_tag="$(latest_stable_tag)"
+          if [[ -n "$current_tag" && "$current_tag" != "$PREVIOUS_STABLE_TAG" ]]; then
+            echo "new_release_published=true" >> "$GITHUB_OUTPUT"
+            echo "new_release_git_tag=$current_tag" >> "$GITHUB_OUTPUT"
+            echo "New stable release: $current_tag"
+          else
+            echo "new_release_published=false" >> "$GITHUB_OUTPUT"
+            echo "new_release_git_tag=" >> "$GITHUB_OUTPUT"
+            echo "No new stable release was published."
+          fi
 
       - name: Update floating major tag
         if: inputs.ref == 'main'
