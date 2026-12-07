@@ -1,3 +1,9 @@
+## [1.5.1](https://github.com/Bedatty-Engineering/modules-hub/compare/v1.5.0...v1.5.1) (2026-12-07)
+
+### Authors
+
+- @bedatty
+
 ## [1.5.0](https://github.com/Bedatty-Engineering/modules-hub/compare/v1.4.3...v1.5.0) (2026-12-07)
 
 ### Features
