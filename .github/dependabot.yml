@@ -1,5 +1,5 @@
 # Dependabot: GitHub Actions + npm at repo root. Filename must be `.github/dependabot.yml` (GitHub).
-# Schedule: weekly (Monday night BRT). Commit prefix `chore(deps):` matches commitlint. When new external
+# Schedule: weekly (Monday night BRT). Commit prefixes match commitlint. When new external
 # `owner/*` actions appear, extend `groups`
 # or `ignore` as needed — see AGENTS.md (“Dependabot maintenance”) and `.cursor/*` Step 3.
 
@@ -25,6 +25,14 @@ updates:
       actions-core:
         patterns:
           - "actions/*"
+        update-types:
+          - "major"
+          - "minor"
+          - "patch"
+
+      github-codeql-action:
+        patterns:
+          - "github/codeql-action/*"
         update-types:
           - "major"
           - "minor"
@@ -67,6 +75,7 @@ updates:
       - "javascript"
     commit-message:
       prefix: "chore(deps): "
+      prefix-development: "chore(deps-dev): "
     open-pull-requests-limit: 10
     reviewers:
       - "be-admin"

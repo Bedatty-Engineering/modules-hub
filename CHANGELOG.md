@@ -1,3 +1,24 @@
+## [1.5.0](https://github.com/Bedatty-Engineering/modules-hub/compare/v1.4.3...v1.5.0) (2026-12-07)
+
+### Features
+
+* **config:** auto approve eligible pull requests ([224df15](https://github.com/Bedatty-Engineering/modules-hub/commit/224df15c5cbfcba9494032637572356effd3a5cd))
+* **release:** add Go binary release workflow ([3d56453](https://github.com/Bedatty-Engineering/modules-hub/commit/3d564536d94fb1a53e22e5a391917630d088df37))
+
+### Bug Fixes
+
+* **config:** allow Dependabot development updates ([126aad2](https://github.com/Bedatty-Engineering/modules-hub/commit/126aad2802a4e2fb382d198de4f9fd28961df3ec))
+* **config:** restore required blocking check name ([b0d31b6](https://github.com/Bedatty-Engineering/modules-hub/commit/b0d31b6ecb0e344d6258bf668880ad948aa29eca))
+* **hub:** provide fallback runner for validation reports ([45a18d4](https://github.com/Bedatty-Engineering/modules-hub/commit/45a18d4e75a759c80171fd39f1dd233771a6f976))
+* **release:** limit checkout token persistence ([5bd9a0a](https://github.com/Bedatty-Engineering/modules-hub/commit/5bd9a0a948e1e1bfb1a1fea60da805605b1a6949))
+* **release:** publish git refs as bedatty-bot ([23ff1de](https://github.com/Bedatty-Engineering/modules-hub/commit/23ff1de3b972c271ce8f888628aaeaef003e933a))
+* **release:** repair checkout and validation reporting ([622b309](https://github.com/Bedatty-Engineering/modules-hub/commit/622b309819a4f5e6b85718eb863fa09a74dc9a23))
+
+### Authors
+
+- @bedatty
+- @bedatty-bot
+
 ## [1.4.3](https://github.com/Bedatty-Engineering/modules-hub/compare/v1.4.2...v1.4.3) (2026-06-10)
 
 ### Bug Fixes

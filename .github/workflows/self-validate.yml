@@ -9,11 +9,15 @@ on:
 
 permissions:
   contents: read
-  pull-requests: write
-  issues: write
+  pull-requests: read
+  issues: read
   security-events: write
   packages: read
   actions: read
+
+concurrency:
+  group: validate-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
 
 jobs:
   base:
@@ -29,34 +33,72 @@ jobs:
         modules
         release
         deps
+        deps-dev
         docs
       enforce_source_branches: true
-      allowed_source_branches: "dev|hotfix/*"
+      allowed_source_branches: >-
+        ${{ github.event.pull_request.user.login == 'dependabot[bot]'
+            && 'dev|hotfix/*|dependabot/*'
+            || 'dev|hotfix/*' }}
       target_branches_for_source_check: "main"
       enable_auto_labeler: true
       labeler_config_path: ".github/labeler.yml"
 
   modules-hub:
     name: modules-hub checks
+    if: github.event_name != 'pull_request' || github.event.action != 'edited'
     uses: ./.github/workflows/validate-modules-hub.yml
 
-  pr-findings:
-    name: PR findings
-    runs-on: ubuntu-latest
+  # Store only computed check outcomes so the trusted workflow_run reporter can
+  # post them with bedatty-bot even when a pull_request run has no secrets.
+  report-data:
+    name: Prepare validation report data
+    runs-on: ${{ vars.GENERAL_RUNNERS || vars.FALLBACK_RUNNERS || 'ubuntu-latest' }}
+    timeout-minutes: 10
     needs: [base, modules-hub]
     if: >-
       always()
       && github.event_name == 'pull_request'
       && github.event.pull_request.draft != true
     steps:
-      - name: Checkout
-        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+      - name: Write validation outcomes
+        env:
+          RESULTS_PATH: ${{ runner.temp }}/pr-validation-results.json
+          BASE_RESULT: ${{ needs.base.result }}
+          MODULES_RESULT: ${{ needs.modules-hub.result }}
+          BASE_OUTPUTS: ${{ toJSON(needs.base.outputs) }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          COMMITLINT="$(jq -r '.commitlint_result // "skipped"' <<<"$BASE_OUTPUTS")"
+          TITLE="$(jq -r '.title_result // "skipped"' <<<"$BASE_OUTPUTS")"
+          DESCRIPTION="$(jq -r '.description_result // "skipped"' <<<"$BASE_OUTPUTS")"
+          SOURCE="$(jq -r '.source_result // "skipped"' <<<"$BASE_OUTPUTS")"
+          SIZE="$(jq -r '.size_result // "skipped"' <<<"$BASE_OUTPUTS")"
+          LABEL="$(jq -r '.label_result // "skipped"' <<<"$BASE_OUTPUTS")"
+          ASSIGNEE="$(jq -r '.assignee_result // "skipped"' <<<"$BASE_OUTPUTS")"
+          jq -n \
+            --arg base "$BASE_RESULT" \
+            --arg modules_hub "$MODULES_RESULT" \
+            --arg commitlint "$COMMITLINT" \
+            --arg title "$TITLE" \
+            --arg description "$DESCRIPTION" \
+            --arg source "$SOURCE" \
+            --arg size "$SIZE" \
+            --arg label "$LABEL" \
+            --arg assignee "$ASSIGNEE" \
+            '{base: $base, modules_hub: $modules_hub, commitlint: $commitlint,
+              title: $title, description: $description, source: $source,
+              size: $size, label: $label, assignee: $assignee}' \
+            > "$RESULTS_PATH"
 
-      - name: Update findings
-        uses: Bedatty-Engineering/modules-hub/composite/hub/pr-summary@v1
+      - name: Upload validation outcomes
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
         with:
-          github-token: ${{ secrets.REPOSITORY_OPERATOR || github.token }}
-          findings-only: "true"
+          name: pr-validation-results
+          path: ${{ runner.temp }}/pr-validation-results.json
+          if-no-files-found: error
+          retention-days: 1
 
   # Local policy: only authors listed in the organization variable may receive
   # an automatic bot review. The job waits for every check on the current PR SHA.
@@ -64,14 +106,14 @@ jobs:
     name: Auto-approve allowlisted PR authors
     runs-on: ubuntu-latest
     timeout-minutes: 30
-    needs: [base, modules-hub, pr-findings]
+    needs: [base, modules-hub]
     if: >-
       github.event_name == 'pull_request'
       && github.event.pull_request.draft != true
       && github.event.pull_request.base.ref == 'main'
+      && github.event.pull_request.user.login != 'bedatty-bot'
       && needs.base.result == 'success'
       && needs.modules-hub.result == 'success'
-      && needs.pr-findings.result == 'success'
     permissions:
       contents: read
       checks: read
@@ -99,6 +141,10 @@ jobs:
           fi
           if [[ "$BOT_TOKEN_AVAILABLE" != "true" ]]; then
             echo "::notice::REPOSITORY_OPERATOR is unavailable to this run; no automatic approval was requested."
+            exit 0
+          fi
+          if [[ "$author" == "${BOT_LOGIN,,}" ]]; then
+            echo "::notice::The bot cannot approve its own pull request."
             exit 0
           fi
           if ! printf '%s\n' "$AUTO_APPROVE_USERS" \
@@ -172,6 +218,11 @@ jobs:
           set -euo pipefail
           if [[ -z "$GH_TOKEN" ]]; then
             echo "::error::REPOSITORY_OPERATOR is required to submit the bot review."
+            exit 1
+          fi
+          bot_login="$(gh api user --jq '.login')"
+          if [[ "$bot_login" != "bedatty-bot" ]]; then
+            echo "::error::REPOSITORY_OPERATOR must authenticate as bedatty-bot (got $bot_login)."
             exit 1
           fi
           current_sha="$(gh api "repos/$GH_REPO/pulls/$PR_NUMBER" --jq '.head.sha')"
