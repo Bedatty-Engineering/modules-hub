@@ -3,7 +3,7 @@
 ## Commitlint scopes
 
 Read `commitlint.config.js` before proposing any commit. Allowed scopes for this repo:
-`terraform`, `config`, `hub`, `modules`, `release`, `deps`, `docs`
+`terraform`, `config`, `hub`, `modules`, `release`, `deps`, `deps-dev`, `docs`
 
 ## CI check output — warning/error annotation pattern
 

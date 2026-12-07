@@ -29,9 +29,13 @@ jobs:
         modules
         release
         deps
+        deps-dev
         docs
       enforce_source_branches: true
-      allowed_source_branches: "dev|hotfix/*"
+      allowed_source_branches: >-
+        ${{ github.event.pull_request.user.login == 'dependabot[bot]'
+            && 'dev|hotfix/*|dependabot/*'
+            || 'dev|hotfix/*' }}
       target_branches_for_source_check: "main"
       enable_auto_labeler: true
       labeler_config_path: ".github/labeler.yml"
