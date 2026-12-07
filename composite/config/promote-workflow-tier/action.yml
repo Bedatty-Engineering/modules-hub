@@ -5,9 +5,6 @@ inputs:
   tag:
     description: Stable release tag to promote.
     required: true
-  source-sha:
-    description: Commit resolved from the stable release tag.
-    required: true
   tier:
     description: Tier branch to update (tier-0, tier-1, or tier-2).
     required: true
@@ -41,13 +38,43 @@ outputs:
 runs:
   using: composite
   steps:
-    - name: Checkout release tree
+    - name: Validate promotion source
+      id: validate-source
+      shell: bash
+      env:
+        GH_TOKEN: ${{ inputs.github-token }}
+        GH_REPO: ${{ github.repository }}
+        RELEASE_TAG: ${{ inputs.tag }}
+        EVENT_NAME: ${{ github.event_name }}
+      run: |
+        set -euo pipefail
+        if [[ "$EVENT_NAME" == "pull_request" || "$EVENT_NAME" == "pull_request_target" ]]; then
+          echo "::error::Tier promotion cannot run from a pull request event."
+          exit 1
+        fi
+        if [[ ! "$RELEASE_TAG" =~ ^v[0-9]+\.[0-9]+\.[0-9]+$ ]]; then
+          echo "::error::Only stable semantic-version tags can be promoted: $RELEASE_TAG"
+          exit 1
+        fi
+        published_tag="$(gh api "repos/$GH_REPO/releases/tags/$RELEASE_TAG" --jq '.tag_name')"
+        if [[ "$published_tag" != "$RELEASE_TAG" ]]; then
+          echo "::error::No published GitHub release exists for $RELEASE_TAG."
+          exit 1
+        fi
+        comparison="$(gh api "repos/$GH_REPO/compare/$RELEASE_TAG...main" --jq '.status')"
+        if [[ "$comparison" != "ahead" && "$comparison" != "identical" ]]; then
+          echo "::error::Release $RELEASE_TAG is not contained in main (comparison: $comparison)."
+          exit 1
+        fi
+        echo "Validated published stable release $RELEASE_TAG."
+
+    - name: Checkout trusted caller commit
+      if: github.event_name != 'pull_request' && github.event_name != 'pull_request_target'
       uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       with:
-        ref: ${{ inputs.source-sha }}
+        ref: ${{ github.sha }}
         fetch-depth: 0
-        token: ${{ inputs.github-token }}
-        persist-credentials: true
+        persist-credentials: false
 
     - name: Configure signed bot commits
       if: inputs.dry-run != 'true'
@@ -61,12 +88,11 @@ runs:
       id: promote
       shell: bash
       env:
+        GH_TOKEN: ${{ inputs.github-token }}
         TAG: ${{ inputs.tag }}
-        SOURCE_SHA: ${{ inputs.source-sha }}
         TIER: ${{ inputs.tier }}
         DRY_RUN: ${{ inputs.dry-run }}
         ALLOW_ROLLBACK: ${{ inputs.allow-rollback }}
-        GITHUB_ACTION_PATH: ${{ github.action_path }}
       run: |
         set -euo pipefail
 
@@ -78,19 +104,11 @@ runs:
           echo "::error::Only stable semantic-version tags can be promoted: $TAG"
           exit 1
         fi
-        if ! git cat-file -e "${SOURCE_SHA}^{commit}"; then
-          echo "::error::Release commit is not available: $SOURCE_SHA"
-          exit 1
-        fi
         if ! git fetch --tags origin "refs/tags/$TAG:refs/tags/$TAG"; then
           echo "::error::Release tag does not exist on origin: $TAG"
           exit 1
         fi
-        tag_sha="$(git rev-parse "$TAG^{commit}")"
-        if [[ "$tag_sha" != "$(git rev-parse "$SOURCE_SHA^{commit}")" ]]; then
-          echo "::error::Source SHA does not match release tag $TAG."
-          exit 1
-        fi
+        SOURCE_SHA="$(git rev-parse "$TAG^{commit}")"
 
         tier_ref="refs/heads/$TIER"
         remote_ref="refs/remotes/origin/$TIER"
@@ -174,6 +192,7 @@ runs:
 
         git commit -S -m "chore(release): promote $TAG to $TIER"
         commit_sha="$(git rev-parse HEAD)"
+        gh auth setup-git
         git push origin "HEAD:$tier_ref"
         echo "promoted=true" >> "$GITHUB_OUTPUT"
         echo "commit_sha=$commit_sha" >> "$GITHUB_OUTPUT"

@@ -31,10 +31,9 @@ permissions:
 jobs:
   resolve-release:
     name: Validate stable release
+    if: contains(fromJSON('["push","workflow_dispatch"]'), github.event_name)
     runs-on: ubuntu-latest
     timeout-minutes: 5
-    outputs:
-      source_sha: ${{ steps.resolve.outputs.source_sha }}
     steps:
       - name: Verify release bot credentials
         env:
@@ -78,7 +77,6 @@ jobs:
             echo "::error::Release $RELEASE_TAG is not contained in origin/main."
             exit 1
           fi
-          echo "source_sha=$source_sha" >> "$GITHUB_OUTPUT"
           echo "Validated $RELEASE_TAG at $source_sha."
 
   preview:
@@ -92,7 +90,6 @@ jobs:
         uses: Bedatty-Engineering/modules-hub/composite/config/promote-workflow-tier@v1
         with:
           tag: ${{ inputs.tag }}
-          source-sha: ${{ needs.resolve-release.outputs.source_sha }}
           tier: tier-0
           dry-run: "true"
           allow-rollback: ${{ inputs.allow_rollback }}
@@ -103,7 +100,6 @@ jobs:
         uses: Bedatty-Engineering/modules-hub/composite/config/promote-workflow-tier@v1
         with:
           tag: ${{ inputs.tag }}
-          source-sha: ${{ needs.resolve-release.outputs.source_sha }}
           tier: tier-1
           dry-run: "true"
           allow-rollback: ${{ inputs.allow_rollback }}
@@ -114,7 +110,6 @@ jobs:
         uses: Bedatty-Engineering/modules-hub/composite/config/promote-workflow-tier@v1
         with:
           tag: ${{ inputs.tag }}
-          source-sha: ${{ needs.resolve-release.outputs.source_sha }}
           tier: tier-2
           dry-run: "true"
           allow-rollback: ${{ inputs.allow_rollback }}
@@ -137,7 +132,6 @@ jobs:
         uses: Bedatty-Engineering/modules-hub/composite/config/promote-workflow-tier@v1
         with:
           tag: ${{ inputs.tag }}
-          source-sha: ${{ needs.resolve-release.outputs.source_sha }}
           tier: tier-0
           allow-rollback: ${{ inputs.allow_rollback }}
           github-token: ${{ secrets.REPOSITORY_OPERATOR }}
@@ -159,7 +153,6 @@ jobs:
         uses: Bedatty-Engineering/modules-hub/composite/config/promote-workflow-tier@v1
         with:
           tag: ${{ inputs.tag }}
-          source-sha: ${{ needs.resolve-release.outputs.source_sha }}
           tier: tier-1
           allow-rollback: ${{ inputs.allow_rollback }}
           github-token: ${{ secrets.REPOSITORY_OPERATOR }}
@@ -181,7 +174,6 @@ jobs:
         uses: Bedatty-Engineering/modules-hub/composite/config/promote-workflow-tier@v1
         with:
           tag: ${{ inputs.tag }}
-          source-sha: ${{ needs.resolve-release.outputs.source_sha }}
           tier: tier-2
           allow-rollback: ${{ inputs.allow_rollback }}
           github-token: ${{ secrets.REPOSITORY_OPERATOR }}
