@@ -53,9 +53,10 @@ jobs:
         with:
           fetch-depth: 0
           ref: ${{ inputs.ref }}
-          # Use the workflow token for fetching; the bot token is reserved for
-          # release writes and is validated above before any publication starts.
-          token: ${{ github.token }}
+          # Keep Git operations (release tags and the stable changelog commit)
+          # authenticated as bedatty-bot as well.
+          token: ${{ secrets.REPOSITORY_OPERATOR }}
+          persist-credentials: true
 
       - name: Materialize release branches
         uses: Bedatty-Engineering/modules-hub/composite/config/materialize-release-branches@v1
