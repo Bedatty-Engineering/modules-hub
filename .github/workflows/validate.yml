@@ -1,0 +1,454 @@
+name: Validate [Reusable]
+
+# Base validation reusable workflow. Safe to call from any repository.
+# Two layers run alongside the code-hygiene jobs:
+#   - blocking-checks (PR only): title, description, optional source-branch
+#   - advisory-checks (PR only): size labeling, auto-labeling
+# Followed by pr-summary that posts a sticky comment.
+
+on:
+  workflow_call:
+    inputs:
+      is_pull_request:
+        description: "Whether the trigger was a pull_request event."
+        type: boolean
+        required: true
+
+      # ----- PR title -----
+      pr_title_types:
+        description: Allowed Conventional Commit types. Newline- or pipe-separated.
+        type: string
+        default: |
+          feat
+          fix
+          docs
+          style
+          refactor
+          perf
+          test
+          chore
+          ci
+          build
+          revert
+      pr_title_scopes:
+        description: Allowed scopes. Empty means any scope is allowed.
+        type: string
+        default: ""
+      require_scope:
+        description: Require a scope in the PR title.
+        type: boolean
+        default: false
+
+      # ----- PR description -----
+      pr_description_min_length:
+        description: Minimum meaningful chars in the PR body.
+        type: string
+        default: "20"
+
+      # ----- Source branch -----
+      enforce_source_branches:
+        description: Enforce allowed source branches when targeting a protected branch.
+        type: boolean
+        default: false
+      allowed_source_branches:
+        description: Allowed sources. Pipe- or newline-separated; supports trailing `*`.
+        type: string
+        default: "dev|hotfix/*"
+      target_branches_for_source_check:
+        description: Protected target branches that require source validation.
+        type: string
+        default: "main"
+
+      # ----- PR size -----
+      enable_pr_size_check:
+        description: Run the size labeling step.
+        type: boolean
+        default: true
+      pr_size_fail_on_xl:
+        description: Fail the advisory job when the PR lands in the XL bucket.
+        type: boolean
+        default: false
+
+      # ----- Auto-labeler -----
+      enable_auto_labeler:
+        description: Run the auto-labeler step. Requires a labeler config file.
+        type: boolean
+        default: false
+      labeler_config_path:
+        description: Path to the labeler config file inside the repo.
+        type: string
+        default: ".github/labeler.yml"
+
+      # ----- Platform checks -----
+      enable_actionlint:
+        description: Run actionlint when workflow-related files change.
+        type: boolean
+        default: true
+      enable_yamllint:
+        description: Run yamllint when YAML files change.
+        type: boolean
+        default: true
+      enable_codeql:
+        description: Run reusable CodeQL analysis when supported files change.
+        type: boolean
+        default: true
+
+      # ----- Assignee -----
+      enable_pr_assignee:
+        description: Auto-assign the PR to its author.
+        type: boolean
+        default: true
+      pr_assignee_override:
+        description: >
+          Optional comma-separated logins to assign instead of (or in
+          addition to) the PR author. Leave empty to default to the
+          author.
+        type: string
+        default: ""
+
+      # ----- Summary -----
+      enable_summary_comment:
+        description: Post / update a sticky summary comment on the PR.
+        type: boolean
+        default: true
+    outputs:
+      commitlint_result:
+        description: Commit message validation result.
+        value: ${{ jobs.pr-hygiene.outputs.commitlint-result || 'skipped' }}
+      title_result:
+        description: PR title validation result.
+        value: ${{ jobs.pr-hygiene.outputs.title-result || 'skipped' }}
+      description_result:
+        description: PR description validation result.
+        value: ${{ jobs.pr-hygiene.outputs.description-result || 'skipped' }}
+      source_result:
+        description: Source branch validation result.
+        value: ${{ jobs.pr-hygiene.outputs.source-branch-result || 'skipped' }}
+      size_result:
+        description: PR size check result.
+        value: ${{ jobs.advisory-checks.outputs.size-result || 'skipped' }}
+      label_result:
+        description: Auto-label result.
+        value: ${{ jobs.advisory-checks.outputs.label-result || 'skipped' }}
+      assignee_result:
+        description: Assignee result.
+        value: ${{ jobs.advisory-checks.outputs.assignee-result || 'skipped' }}
+    secrets:
+      repository_operator:
+        description: >
+          Optional bedatty-bot token used by PR write actions. When absent,
+          write actions are skipped instead of falling back to github-actions[bot].
+        required: false
+
+permissions:
+  contents: read
+  pull-requests: read
+  issues: read
+  security-events: write
+  packages: read
+  actions: read
+
+jobs:
+  # ----------------- Tier 0: Blocking Checks (PR only) -----------------
+  # Single gate that combines commit-message lint, PR title, description,
+  # and (optional) source-branch checks. Downstream jobs use a simple
+  # `needs: pr-hygiene` so a hygiene failure fails fast and saves compute
+  # on the heavier tiers.
+  pr-hygiene:
+    name: Blocking checks
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    if: inputs.is_pull_request && github.event.pull_request.draft != true
+    outputs:
+      commitlint-result: ${{ steps.collect.outputs.commitlint }}
+      title-result: ${{ steps.collect.outputs.title }}
+      title-message: ${{ steps.title.outputs.message }}
+      description-result: ${{ steps.collect.outputs.description }}
+      description-message: ${{ steps.description.outputs.message }}
+      source-branch-result: ${{ steps.collect.outputs.source }}
+      source-branch-message: ${{ steps.source.outputs.message }}
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+
+      - name: Lint commits
+        id: commitlint
+        continue-on-error: true
+        uses: Bedatty-Engineering/modules-hub/composite/hub/commitlint@tier-1
+        with:
+          pr-base-sha: ${{ github.event.pull_request.base.sha }}
+          pr-head-sha: ${{ github.event.pull_request.head.sha }}
+
+      - name: Validate PR title
+        id: title
+        continue-on-error: true
+        uses: Bedatty-Engineering/modules-hub/composite/hub/pr-title@tier-1
+        with:
+          types: ${{ inputs.pr_title_types }}
+          scopes: ${{ inputs.pr_title_scopes }}
+          require-scope: ${{ inputs.require_scope && 'true' || 'false' }}
+
+      - name: Validate PR description
+        id: description
+        continue-on-error: true
+        uses: Bedatty-Engineering/modules-hub/composite/hub/pr-description@tier-1
+        with:
+          min-length: ${{ inputs.pr_description_min_length }}
+
+      - name: Validate source branch
+        id: source
+        if: inputs.enforce_source_branches
+        continue-on-error: true
+        uses: Bedatty-Engineering/modules-hub/composite/hub/pr-source-branch@tier-1
+        with:
+          allowed-branches: ${{ inputs.allowed_source_branches }}
+          target-branches: ${{ inputs.target_branches_for_source_check }}
+
+      - name: Collect and enforce hygiene
+        id: collect
+        run: |
+          set -euo pipefail
+          commitlint="${{ steps.commitlint.outcome }}"
+          title="${{ steps.title.outcome }}"
+          description="${{ steps.description.outcome }}"
+          source="${{ steps.source.outcome || 'skipped' }}"
+          {
+            echo "commitlint=$commitlint"
+            echo "title=$title"
+            echo "description=$description"
+            echo "source=$source"
+          } >> "$GITHUB_OUTPUT"
+          fail=0
+          for r in "$commitlint" "$title" "$description" "$source"; do
+            [ "$r" = "failure" ] && fail=1
+          done
+          if [ "$fail" -eq 1 ]; then
+            msg="PR hygiene failed"
+            msg="$msg (commitlint=$commitlint title=$title"
+            msg="$msg description=$description source=$source)"
+            echo "::error::$msg"
+            exit 1
+          fi
+          echo "All hygiene checks passed."
+
+  # ----------------- Tier 1: Workflow Lint -----------------
+  actionlint:
+    name: Lint GitHub workflows
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    needs: [changed-files]
+    if: >-
+      inputs.enable_actionlint
+      && needs.changed-files.outputs.workflows_changed == 'true'
+      && github.event.action != 'edited'
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - name: Lint GitHub workflows
+        uses: Bedatty-Engineering/modules-hub/composite/hub/actionlint@tier-1
+
+  # ----------------- Changed Files Detection -----------------
+  changed-files:
+    name: Detect changed files
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    outputs:
+      yaml_files: ${{ steps.detect.outputs.yaml_all_changed_files }}
+      workflows_changed: ${{ steps.detect.outputs.workflows_any_changed }}
+      js_ts_changed: ${{ steps.detect.outputs.js_ts_any_changed }}
+      codeql_languages: ${{ steps.codeql.outputs.languages }}
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+
+      - name: Detect changed paths
+        id: detect
+        uses: tj-actions/changed-files@9426d40962ed5378910ee2e21d5f8c6fcbf2dd96 # v47.0.6
+        with:
+          files_yaml: |
+            yaml:
+              - '**/*.yml'
+              - '**/*.yaml'
+            workflows:
+              - '.github/workflows/**'
+              - '**/action.yml'
+              - '**/action.yaml'
+            js_ts:
+              - '**/*.js'
+              - '**/*.jsx'
+              - '**/*.ts'
+              - '**/*.tsx'
+              - '**/*.mjs'
+              - '**/*.cjs'
+
+      - name: Compute CodeQL language matrix
+        id: codeql
+        run: |
+          set -euo pipefail
+          langs=()
+          if [ "${{ steps.detect.outputs.workflows_any_changed }}" = "true" ]; then
+            langs+=("\"actions\"")
+          fi
+          if [ "${{ steps.detect.outputs.js_ts_any_changed }}" = "true" ]; then
+            langs+=("\"javascript-typescript\"")
+          fi
+          if [ "${#langs[@]}" -eq 0 ]; then
+            json="[]"
+          else
+            json="[$(IFS=,; echo "${langs[*]}")]"
+          fi
+          echo "languages=$json"
+          echo "languages=$json" >> "$GITHUB_OUTPUT"
+
+      - name: Summarize detection
+        run: |
+          echo "yaml=${{ steps.detect.outputs.yaml_any_changed }}"
+          echo "workflows=${{ steps.detect.outputs.workflows_any_changed }}"
+          echo "js_ts=${{ steps.detect.outputs.js_ts_any_changed }}"
+          echo "codeql_languages=${{ steps.codeql.outputs.languages }}"
+
+  # ----------------- YAML Lint -----------------
+  yamllint:
+    name: YAML lint
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    needs: [changed-files]
+    if: >-
+      inputs.enable_yamllint
+      && needs.changed-files.outputs.yaml_files != ''
+      && github.event.action != 'edited'
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - name: Install yamllint
+        run: pip install --user yamllint==1.35.1
+
+      - name: Lint changed YAML files
+        env:
+          FILES: ${{ needs.changed-files.outputs.yaml_files }}
+        run: |
+          set -euo pipefail
+          # -f github emits ::warning/::error annotations picked up by the
+          # Annotations API and surfaced in the pr-summary findings section.
+          # FILES is a space-separated list; word splitting is intentional.
+          # shellcheck disable=SC2086
+          yamllint -f github \
+            -d '{extends: relaxed, rules: {line-length: {max: 120, level: warning}}}' \
+            $FILES
+
+  # ----------------- Tier 2: Advisory Checks (PR only) -----------------
+  advisory-checks:
+    name: Advisory checks
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    env:
+      BOT_TOKEN_AVAILABLE: ${{ secrets.repository_operator != '' }}
+    if: inputs.is_pull_request && github.event.pull_request.draft != true
+    outputs:
+      size-result: ${{ steps.collect.outputs.size }}
+      size-message: ${{ steps.size.outputs.message }}
+      label-result: ${{ steps.collect.outputs.label }}
+      label-message: ${{ steps.labels.outputs.message }}
+      assignee-result: ${{ steps.collect.outputs.assignee }}
+      assignee-message: ${{ steps.assignee.outputs.message }}
+    steps:
+      - name: Verify repository operator identity
+        if: env.BOT_TOKEN_AVAILABLE == 'true' && github.event.action != 'edited'
+        env:
+          GH_TOKEN: ${{ secrets.repository_operator }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          login="$(gh api user --jq '.login')"
+          if [[ "$login" != "bedatty-bot" ]]; then
+            echo "::error::repository_operator must authenticate as bedatty-bot (got $login)."
+            exit 1
+          fi
+
+      - name: Check PR size
+        id: size
+        if: inputs.enable_pr_size_check && env.BOT_TOKEN_AVAILABLE == 'true' && github.event.action != 'edited'
+        continue-on-error: true
+        uses: Bedatty-Engineering/modules-hub/composite/hub/pr-size@tier-1
+        with:
+          github-token: ${{ secrets.repository_operator }}
+          fail-on-xl: ${{ inputs.pr_size_fail_on_xl && 'true' || 'false' }}
+
+      - name: Auto-label PR
+        id: labels
+        if: inputs.enable_auto_labeler && env.BOT_TOKEN_AVAILABLE == 'true' && github.event.action != 'edited'
+        continue-on-error: true
+        uses: Bedatty-Engineering/modules-hub/composite/hub/pr-labels@tier-1
+        with:
+          github-token: ${{ secrets.repository_operator }}
+          config-path: ${{ inputs.labeler_config_path }}
+
+      - name: Auto-assign PR
+        id: assignee
+        if: inputs.enable_pr_assignee && env.BOT_TOKEN_AVAILABLE == 'true' && github.event.action != 'edited'
+        continue-on-error: true
+        uses: Bedatty-Engineering/modules-hub/composite/hub/pr-assignee@tier-1
+        with:
+          github-token: ${{ secrets.repository_operator }}
+          assignee: >-
+            ${{ inputs.pr_assignee_override != '' &&
+            inputs.pr_assignee_override ||
+            github.event.pull_request.user.login }}
+
+      - name: Collect results
+        id: collect
+        run: |
+          {
+            echo "size=${{ steps.size.outcome || 'skipped' }}"
+            echo "label=${{ steps.labels.outcome || 'skipped' }}"
+            echo "assignee=${{ steps.assignee.outcome || 'skipped' }}"
+          } >> "$GITHUB_OUTPUT"
+
+  # ----------------- Tier 3: CodeQL (heavy, gated on Tier 1) -----------------
+  codeql:
+    name: CodeQL
+    needs: [changed-files, actionlint, yamllint]
+    if: |
+      always()
+      && inputs.enable_codeql
+      && needs.changed-files.outputs.codeql_languages != '[]'
+      && github.event.action != 'edited'
+      && (needs.actionlint.result == 'success' || needs.actionlint.result == 'skipped')
+      && (needs.yamllint.result == 'success' || needs.yamllint.result == 'skipped')
+    uses: ./.github/workflows/codeql.yml
+    with:
+      languages: ${{ needs.changed-files.outputs.codeql_languages }}
+
+  # ----------------- Summary Comment (PR only) -----------------
+  pr-summary:
+    name: PR summary
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    needs: [pr-hygiene, advisory-checks]
+    if: always() && inputs.is_pull_request && inputs.enable_summary_comment && github.event.pull_request.draft != true
+    steps:
+      - name: Post summary
+        uses: Bedatty-Engineering/modules-hub/composite/hub/pr-summary@tier-1
+        with:
+          github-token: ${{ secrets.repository_operator }}
+          expected-bot-login: bedatty-bot
+          commitlint-result: ${{ needs.pr-hygiene.outputs.commitlint-result || 'skipped' }}
+          title-result: ${{ needs.pr-hygiene.outputs.title-result || 'skipped' }}
+          title-message: ${{ needs.pr-hygiene.outputs.title-message }}
+          description-result: ${{ needs.pr-hygiene.outputs.description-result || 'skipped' }}
+          description-message: ${{ needs.pr-hygiene.outputs.description-message }}
+          source-branch-result: ${{ needs.pr-hygiene.outputs.source-branch-result || 'skipped' }}
+          source-branch-message: ${{ needs.pr-hygiene.outputs.source-branch-message }}
+          size-result: ${{ needs.advisory-checks.outputs.size-result || 'skipped' }}
+          size-message: ${{ needs.advisory-checks.outputs.size-message }}
+          label-result: ${{ needs.advisory-checks.outputs.label-result || 'skipped' }}
+          label-message: ${{ needs.advisory-checks.outputs.label-message }}
+          assignee-result: ${{ needs.advisory-checks.outputs.assignee-result || 'skipped' }}
+          assignee-message: ${{ needs.advisory-checks.outputs.assignee-message }}
+          post-comment: ${{ secrets.repository_operator != '' && 'true' || 'false' }}
