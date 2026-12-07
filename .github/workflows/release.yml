@@ -23,6 +23,12 @@ permissions:
 jobs:
   release:
     name: Semantic release
+    # Only release from configured branch refs. This prevents reusable callers
+    # from checking out pull request or arbitrary refs in a write-enabled job.
+    if: >-
+      github.ref_type == 'branch' &&
+      contains(fromJSON('["main","stg","dev"]'), github.ref_name) &&
+      inputs.ref == github.ref_name
     runs-on: ubuntu-latest
     timeout-minutes: 30
     steps:
@@ -52,7 +58,7 @@ jobs:
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           fetch-depth: 0
-          ref: ${{ inputs.ref }}
+          ref: ${{ github.sha }}
           # Keep Git operations (release tags and the stable changelog commit)
           # authenticated as bedatty-bot as well.
           token: ${{ secrets.REPOSITORY_OPERATOR }}
