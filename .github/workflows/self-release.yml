@@ -1,0 +1,31 @@
+name: Release
+
+on:
+  push:
+    branches: [main, stg, dev]
+
+permissions:
+  contents: write
+  issues: write
+  pull-requests: write
+
+concurrency:
+  group: release-${{ github.ref_name }}
+  cancel-in-progress: false
+
+jobs:
+  release:
+    uses: ./.github/workflows/release.yml
+    with:
+      ref: ${{ github.ref_name }}
+    secrets: inherit
+
+  promote-tiers:
+    name: Promote stable release through tiers
+    if: github.ref_name == 'main' && needs.release.outputs.new_release_published == 'true'
+    needs: release
+    uses: ./.github/workflows/tier-promotion.yml
+    with:
+      tag: ${{ needs.release.outputs.new_release_git_tag }}
+      dry_run: false
+    secrets: inherit

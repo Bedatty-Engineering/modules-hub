@@ -1,0 +1,119 @@
+name: PR validation report
+
+# This trusted workflow posts validation results after the pull_request run.
+# Dependabot pull_request runs do not receive repository secrets, so the bot
+# token is used only here, without checking out or executing PR code.
+on:
+  workflow_run:
+    workflows: [Validate]
+    types: [completed]
+
+permissions:
+  actions: read
+  checks: read
+  contents: read
+  issues: read
+  pull-requests: read
+
+concurrency:
+  group: pr-validation-report-${{ github.event.workflow_run.id }}
+  cancel-in-progress: true
+
+jobs:
+  report:
+    if: github.event.workflow_run.event == 'pull_request'
+    runs-on: ${{ vars.GENERAL_RUNNERS || vars.FALLBACK_RUNNERS || 'ubuntu-latest' }}
+    timeout-minutes: 10
+    permissions:
+      actions: read
+      checks: read
+      contents: read
+      issues: read
+      pull-requests: read
+    steps:
+      - name: Verify bot credentials
+        env:
+          GH_TOKEN: ${{ secrets.REPOSITORY_OPERATOR }}
+          GH_REPO: ${{ github.repository }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          if [[ -z "$GH_TOKEN" ]]; then
+            echo "::error::REPOSITORY_OPERATOR is required for PR validation comments."
+            exit 1
+          fi
+          login="$(gh api user --jq '.login')"
+          if [[ "$login" != "bedatty-bot" ]]; then
+            echo "::error::REPOSITORY_OPERATOR must authenticate as bedatty-bot (got $login)."
+            exit 1
+          fi
+
+      - name: Resolve current pull request
+        id: pr
+        env:
+          GH_TOKEN: ${{ secrets.REPOSITORY_OPERATOR }}
+          GH_REPO: ${{ github.repository }}
+          HEAD_SHA: ${{ github.event.workflow_run.head_sha }}
+          HEAD_BRANCH: ${{ github.event.workflow_run.head_branch }}
+          HEAD_REPOSITORY: ${{ github.event.workflow_run.head_repository.full_name }}
+          PULL_REQUESTS: ${{ toJSON(github.event.workflow_run.pull_requests) }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          pull_requests="$(jq -c 'if type == "array" then . else [] end' <<<"${PULL_REQUESTS:-[]}")"
+          expected_sha="$(jq -r --arg fallback "$HEAD_SHA" '.[0].head.sha // $fallback' <<<"$pull_requests")"
+          number="$(jq -r --arg sha "$HEAD_SHA" --arg branch "$HEAD_BRANCH" --arg repo "$HEAD_REPOSITORY" \
+            '[.[] | select((.head.sha == $sha) or (.head.ref == $branch and .head.repo.full_name == $repo))][0].number // empty' \
+            <<<"$pull_requests")"
+
+          if [[ -z "$number" ]]; then
+            candidates="$(gh api --paginate "repos/$GH_REPO/commits/$HEAD_SHA/pulls" \
+              --jq '.[] | {number, state, head: {sha: .head.sha, ref: .head.ref, repo: .head.repo.full_name}}' \
+              | jq -s '.')"
+            number="$(jq -r --arg sha "$HEAD_SHA" --arg branch "$HEAD_BRANCH" --arg repo "$HEAD_REPOSITORY" \
+              '[.[] | select(.head.sha == $sha and .head.ref == $branch and .head.repo == $repo)][0].number // empty' \
+              <<<"$candidates")"
+          fi
+
+          if [[ -z "$number" ]]; then
+            echo "::notice::No pull request matches the completed validation run."
+            exit 0
+          fi
+
+          pr="$(gh api "repos/$GH_REPO/pulls/$number")"
+          state="$(jq -r '.state' <<<"$pr")"
+          current_sha="$(jq -r '.head.sha' <<<"$pr")"
+          if [[ "$state" != "open" || "$current_sha" != "$expected_sha" ]]; then
+            echo "::notice::The pull request is closed or has a newer commit; skipping this stale report."
+            exit 0
+          fi
+          echo "number=$number" >> "$GITHUB_OUTPUT"
+
+      - name: Checkout trusted workflow code
+        if: steps.pr.outputs.number != ''
+        uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd # v6.0.2
+        with:
+          ref: ${{ github.event.repository.default_branch }}
+          persist-credentials: false
+
+      - name: Download validation outcomes
+        if: steps.pr.outputs.number != ''
+        continue-on-error: true
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8
+        with:
+          name: pr-validation-results
+          path: ${{ runner.temp }}/pr-validation-results
+          github-token: ${{ github.token }}
+          repository: ${{ github.repository }}
+          run-id: ${{ github.event.workflow_run.id }}
+
+      - name: Update PR validation report as bedatty-bot
+        if: steps.pr.outputs.number != ''
+        uses: ./composite/hub/pr-summary
+        with:
+          github-token: ${{ secrets.REPOSITORY_OPERATOR }}
+          expected-bot-login: bedatty-bot
+          pull-request-number: ${{ steps.pr.outputs.number }}
+          source-run-id: ${{ github.event.workflow_run.id }}
+          validation-results-file: ${{ runner.temp }}/pr-validation-results/pr-validation-results.json
+          findings-only: "true"

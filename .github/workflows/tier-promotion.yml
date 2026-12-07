@@ -1,0 +1,181 @@
+name: Promote workflow tiers [Reusable]
+
+on:
+  workflow_call:
+    inputs:
+      tag:
+        description: Stable semantic release tag to promote.
+        required: true
+        type: string
+      dry_run:
+        description: Preview every tier without pushing branches.
+        required: false
+        type: boolean
+        default: false
+      allow_rollback:
+        description: Allow a stable tag older than the current tier branch.
+        required: false
+        type: boolean
+        default: false
+    secrets:
+      REPOSITORY_OPERATOR:
+        required: true
+      GPG_PRIVATE_KEY:
+        required: true
+      GPG_PASSPHRASE:
+        required: false
+
+permissions:
+  contents: read
+
+jobs:
+  resolve-release:
+    name: Validate stable release
+    if: contains(fromJSON('["push","workflow_dispatch"]'), github.event_name)
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Verify release bot credentials
+        env:
+          GH_TOKEN: ${{ secrets.REPOSITORY_OPERATOR }}
+          GH_REPO: ${{ github.repository }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          login="$(gh api user --jq '.login')"
+          if [[ "$login" != "bedatty-bot" ]]; then
+            echo "::error::REPOSITORY_OPERATOR must authenticate as bedatty-bot (got $login)."
+            exit 1
+          fi
+          can_push="$(gh api "repos/$GH_REPO" --jq '.permissions.push // false')"
+          if [[ "$can_push" != "true" ]]; then
+            echo "::error::bedatty-bot needs repository push permission to promote tiers."
+            exit 1
+          fi
+
+      - name: Checkout repository history
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          token: ${{ secrets.REPOSITORY_OPERATOR }}
+
+      - name: Resolve release commit
+        id: resolve
+        env:
+          RELEASE_TAG: ${{ inputs.tag }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          if [[ ! "$RELEASE_TAG" =~ ^v[0-9]+\.[0-9]+\.[0-9]+$ ]]; then
+            echo "::error::Only stable semantic-version tags can be promoted: $RELEASE_TAG"
+            exit 1
+          fi
+          git fetch --tags origin
+          source_sha="$(git rev-parse "$RELEASE_TAG^{commit}")"
+          main_sha="$(git rev-parse origin/main)"
+          if ! git merge-base --is-ancestor "$source_sha" "$main_sha"; then
+            echo "::error::Release $RELEASE_TAG is not contained in origin/main."
+            exit 1
+          fi
+          echo "Validated $RELEASE_TAG at $source_sha."
+
+  preview:
+    name: Preview all tiers
+    if: inputs.dry_run
+    needs: resolve-release
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - name: Preview tier-0
+        uses: Bedatty-Engineering/modules-hub/composite/config/promote-workflow-tier@tier-0
+        with:
+          tag: ${{ inputs.tag }}
+          tier: tier-0
+          dry-run: "true"
+          allow-rollback: ${{ inputs.allow_rollback }}
+          github-token: ${{ secrets.REPOSITORY_OPERATOR }}
+          gpg-private-key: ${{ secrets.GPG_PRIVATE_KEY }}
+          gpg-passphrase: ${{ secrets.GPG_PASSPHRASE }}
+      - name: Preview tier-1
+        uses: Bedatty-Engineering/modules-hub/composite/config/promote-workflow-tier@tier-0
+        with:
+          tag: ${{ inputs.tag }}
+          tier: tier-1
+          dry-run: "true"
+          allow-rollback: ${{ inputs.allow_rollback }}
+          github-token: ${{ secrets.REPOSITORY_OPERATOR }}
+          gpg-private-key: ${{ secrets.GPG_PRIVATE_KEY }}
+          gpg-passphrase: ${{ secrets.GPG_PASSPHRASE }}
+      - name: Preview tier-2
+        uses: Bedatty-Engineering/modules-hub/composite/config/promote-workflow-tier@tier-0
+        with:
+          tag: ${{ inputs.tag }}
+          tier: tier-2
+          dry-run: "true"
+          allow-rollback: ${{ inputs.allow_rollback }}
+          github-token: ${{ secrets.REPOSITORY_OPERATOR }}
+          gpg-private-key: ${{ secrets.GPG_PRIVATE_KEY }}
+          gpg-passphrase: ${{ secrets.GPG_PASSPHRASE }}
+
+  promote-tier-0:
+    name: Promote tier-0
+    if: ${{ !inputs.dry_run }}
+    needs: resolve-release
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    environment: tier-0
+    concurrency:
+      group: tier-0-promotion-${{ github.repository }}
+      cancel-in-progress: false
+    steps:
+      - name: Promote release
+        uses: Bedatty-Engineering/modules-hub/composite/config/promote-workflow-tier@tier-0
+        with:
+          tag: ${{ inputs.tag }}
+          tier: tier-0
+          allow-rollback: ${{ inputs.allow_rollback }}
+          github-token: ${{ secrets.REPOSITORY_OPERATOR }}
+          gpg-private-key: ${{ secrets.GPG_PRIVATE_KEY }}
+          gpg-passphrase: ${{ secrets.GPG_PASSPHRASE }}
+
+  promote-tier-1:
+    name: Promote tier-1
+    if: ${{ !inputs.dry_run }}
+    needs: [resolve-release, promote-tier-0]
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    environment: tier-1
+    concurrency:
+      group: tier-1-promotion-${{ github.repository }}
+      cancel-in-progress: false
+    steps:
+      - name: Promote release
+        uses: Bedatty-Engineering/modules-hub/composite/config/promote-workflow-tier@tier-0
+        with:
+          tag: ${{ inputs.tag }}
+          tier: tier-1
+          allow-rollback: ${{ inputs.allow_rollback }}
+          github-token: ${{ secrets.REPOSITORY_OPERATOR }}
+          gpg-private-key: ${{ secrets.GPG_PRIVATE_KEY }}
+          gpg-passphrase: ${{ secrets.GPG_PASSPHRASE }}
+
+  promote-tier-2:
+    name: Promote tier-2
+    if: ${{ !inputs.dry_run }}
+    needs: [resolve-release, promote-tier-1]
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    environment: tier-2
+    concurrency:
+      group: tier-2-promotion-${{ github.repository }}
+      cancel-in-progress: false
+    steps:
+      - name: Promote release
+        uses: Bedatty-Engineering/modules-hub/composite/config/promote-workflow-tier@tier-0
+        with:
+          tag: ${{ inputs.tag }}
+          tier: tier-2
+          allow-rollback: ${{ inputs.allow_rollback }}
+          github-token: ${{ secrets.REPOSITORY_OPERATOR }}
+          gpg-private-key: ${{ secrets.GPG_PRIVATE_KEY }}
+          gpg-passphrase: ${{ secrets.GPG_PASSPHRASE }}
