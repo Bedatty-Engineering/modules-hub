@@ -1,3 +1,9 @@
+## [1.6.1](https://github.com/Bedatty-Engineering/modules-hub/compare/v1.6.0...v1.6.1) (2026-12-07)
+
+### 🐛 Fixes
+
+* **config:** make commitlint portable across consumers ([#133](https://github.com/Bedatty-Engineering/modules-hub/issues/133)) ([244a10c](https://github.com/Bedatty-Engineering/modules-hub/commit/244a10c68ee374e9228311d5e1fb72cf03b5d29b))
+
 ## [1.6.0](https://github.com/Bedatty-Engineering/modules-hub/compare/v1.5.2...v1.6.0) (2026-12-07)
 
 ### ✨ Features
