@@ -15,10 +15,12 @@ on slow checks (e.g. CodeQL):
 | Phase | Job | When | What it posts |
 |---|---|---|---|
 | 1 | `pr-summary` | After `pr-hygiene` + `advisory-checks` (~1 min) | Table + Overall status |
-| 2 | `pr-findings` | After **all** jobs complete | Updates comment with findings from every job |
+| 2 | `pr-findings` / `workflow_run` reporter | After **all** jobs complete | Updates or creates a single comment with every check and finding |
 
-Phase 2 strips the previous findings section from the comment and replaces it
-with fresh annotations fetched from the GitHub Check Run Annotations API.
+Phase 2 replaces the previous workflow-check table and findings section with
+the final status of every completed validation job and fresh annotations from
+the GitHub Check Run Annotations API. Both phases update one bot-owned comment
+and skip edits when its contents are already current.
 Any step that emits `::warning` or `::error` automatically appears — no
 per-tool wiring needed.
 
@@ -30,7 +32,9 @@ per-tool wiring needed.
 - name: Post summary
   uses: <org>/modules-hub/composite/hub/pr-summary@v1
   with:
-    github-token: ${{ secrets.REPOSITORY_OPERATOR || github.token }}
+    github-token: ${{ secrets.REPOSITORY_OPERATOR }}
+    expected-bot-login: bedatty-bot
+    commitlint-result: ${{ needs.pr-hygiene.outputs.commitlint-result || 'skipped' }}
     title-result: ${{ needs.pr-hygiene.outputs.title-result || 'skipped' }}
     description-result: ${{ needs.pr-hygiene.outputs.description-result || 'skipped' }}
     source-branch-result: ${{ needs.pr-hygiene.outputs.source-branch-result || 'skipped' }}
@@ -51,7 +55,8 @@ pr-findings:
     - name: Update findings
       uses: <org>/modules-hub/composite/hub/pr-summary@v1
       with:
-        github-token: ${{ secrets.REPOSITORY_OPERATOR || github.token }}
+        github-token: ${{ secrets.REPOSITORY_OPERATOR }}
+        expected-bot-login: bedatty-bot
         findings-only: "true"
 ```
 
@@ -59,7 +64,11 @@ pr-findings:
 
 | Name | Default | Description |
 |---|---|---|
-| `github-token` | `${{ github.token }}` | Token with `pull-requests: write` and `actions: read`. |
+| `github-token` | `""` | Token with `pull-requests: write` and `actions: read`; required when posting a comment. |
+| `expected-bot-login` | `""` | Expected token owner; set to `bedatty-bot` to enforce bot attribution. |
+| `pull-request-number` | `""` | PR number override for a `workflow_run` reporter. |
+| `source-run-id` | `""` | Original validation run ID for a `workflow_run` reporter. |
+| `commitlint-result` | `skipped` | Outcome of the PR commit-message check. |
 | `title-result` | `skipped` | Outcome of the title check. |
 | `title-message` | `""` | Error detail shown when title check fails. |
 | `description-result` | `skipped` | Outcome of the description check. |
@@ -88,6 +97,9 @@ When Phase 2 runs, it queries `GET /repos/{owner}/{repo}/actions/runs/{run_id}/j
 to list all completed jobs, then fetches `GET /repos/{owner}/{repo}/check-runs/{id}/annotations`
 for each. Jobs named "PR summary" and "PR findings" are excluded. Annotations matching
 platform advisories (e.g. CodeQL on.push bootstrap warning) are filtered out.
+The final comment includes a table of every validation job, followed by findings.
+It is idempotent: reruns reuse the marker comment, remove duplicate machine
+comments, and avoid edits when the body has not changed.
 
 Each job with findings gets a collapsible `<details>` block:
 

@@ -8,7 +8,7 @@ on:
         required: true
         type: string
     secrets:
-      RELEASE_TOKEN:
+      REPOSITORY_OPERATOR:
         required: true
       GPG_PRIVATE_KEY:
         required: true
@@ -24,13 +24,38 @@ jobs:
   release:
     name: Semantic release
     runs-on: ubuntu-latest
+    timeout-minutes: 30
     steps:
+      - name: Verify release bot credentials
+        env:
+          GH_TOKEN: ${{ secrets.REPOSITORY_OPERATOR }}
+          GH_REPO: ${{ github.repository }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          if [[ -z "$GH_TOKEN" ]]; then
+            echo "::error::REPOSITORY_OPERATOR is required for releases."
+            exit 1
+          fi
+          login="$(gh api user --jq '.login')"
+          if [[ "$login" != "bedatty-bot" ]]; then
+            echo "::error::REPOSITORY_OPERATOR must authenticate as bedatty-bot (got $login)."
+            exit 1
+          fi
+          can_push="$(gh api "repos/$GH_REPO" --jq '.permissions.push // false')"
+          if [[ "$can_push" != "true" ]]; then
+            echo "::error::bedatty-bot needs repository push permission to publish releases."
+            exit 1
+          fi
+
       - name: Checkout
         uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd # v6.0.2
         with:
           fetch-depth: 0
           ref: ${{ inputs.ref }}
-          token: ${{ secrets.RELEASE_TOKEN }}
+          # Use the workflow token for fetching; the bot token is reserved for
+          # release writes and is validated above before any publication starts.
+          token: ${{ github.token }}
 
       - name: Materialize release branches
         uses: Bedatty-Engineering/modules-hub/composite/config/materialize-release-branches@v1
@@ -42,14 +67,14 @@ jobs:
         with:
           gpg_private_key: ${{ secrets.GPG_PRIVATE_KEY }}
           gpg_passphrase: ${{ secrets.GPG_PASSPHRASE }}
-          git_identity_token: ${{ secrets.RELEASE_TOKEN }}
+          git_identity_token: ${{ secrets.REPOSITORY_OPERATOR }}
 
       - name: Semantic release
         uses: Bedatty-Engineering/modules-hub/composite/config/semantic-release@v1
         with:
           target_ref: ${{ inputs.ref }}
           stable_ref: main
-          github_token: ${{ secrets.RELEASE_TOKEN }}
+          github_token: ${{ secrets.REPOSITORY_OPERATOR }}
 
       - name: Update floating major tag
         if: inputs.ref == 'main'
