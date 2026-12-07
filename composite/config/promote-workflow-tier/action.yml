@@ -68,14 +68,6 @@ runs:
         fi
         echo "Validated published stable release $RELEASE_TAG."
 
-    - name: Checkout trusted caller commit
-      if: github.event_name != 'pull_request' && github.event_name != 'pull_request_target'
-      uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-      with:
-        ref: ${{ github.sha }}
-        fetch-depth: 0
-        persist-credentials: false
-
     - name: Configure signed bot commits
       if: inputs.dry-run != 'true'
       uses: Bedatty-Engineering/modules-hub/composite/config/setup-gpg@v1
@@ -89,6 +81,7 @@ runs:
       shell: bash
       env:
         GH_TOKEN: ${{ inputs.github-token }}
+        GH_REPO: ${{ github.repository }}
         TAG: ${{ inputs.tag }}
         TIER: ${{ inputs.tier }}
         DRY_RUN: ${{ inputs.dry-run }}
@@ -100,6 +93,13 @@ runs:
           tier-0|tier-1|tier-2) ;;
           *) echo "::error::Unsupported tier: $TIER"; exit 1 ;;
         esac
+        repo_dir="$RUNNER_TEMP/tier-promotion-repo"
+        mkdir -p "$repo_dir"
+        cd "$repo_dir"
+        if ! git rev-parse --git-dir >/dev/null 2>&1; then
+          git init
+          git remote add origin "https://github.com/$GH_REPO.git"
+        fi
         if [[ ! "$TAG" =~ ^v[0-9]+\.[0-9]+\.[0-9]+$ ]]; then
           echo "::error::Only stable semantic-version tags can be promoted: $TAG"
           exit 1

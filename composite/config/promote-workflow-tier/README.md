@@ -15,7 +15,7 @@ Creates or advances a `tier-0`, `tier-1`, or `tier-2` branch to a stable release
     gpg-passphrase: ${{ secrets.GPG_PASSPHRASE }}
 ```
 
-The action accepts only a published stable release reachable from `main`, refuses pull request events, signs each commit, and pushes it as `bedatty-bot`. Checkout credentials are not persisted. Existing branches advance from their previous tip; the action never force-pushes. It skips duplicate promotions and refuses an older release unless `allow-rollback` is enabled.
+The action accepts only a published stable release reachable from `main`, refuses pull request events, signs each commit, and pushes it as `bedatty-bot`. It uses an isolated temporary Git repository and does not execute code from the release tree. Existing branches advance from their previous tip; the action never force-pushes. It skips duplicate promotions and refuses an older release unless `allow-rollback` is enabled.
 
 ## Inputs
 
