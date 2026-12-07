@@ -1,3 +1,15 @@
+## [1.6.0](https://github.com/Bedatty-Engineering/modules-hub/compare/v1.5.2...v1.6.0) (2026-12-07)
+
+### ✨ Features
+
+* **config:** map release branches to environments ([4cdc055](https://github.com/Bedatty-Engineering/modules-hub/commit/4cdc055f9974c98e741f4f6b45fdc9b2159555fd))
+* **release:** add workflow promotion tiers ([#132](https://github.com/Bedatty-Engineering/modules-hub/issues/132)) ([8876b6d](https://github.com/Bedatty-Engineering/modules-hub/commit/8876b6da83d62cdc560b6aad2cb4388d2c2964ac))
+
+### 🐛 Fixes
+
+* **config:** isolate tier promotion source checkout ([bfb0fee](https://github.com/Bedatty-Engineering/modules-hub/commit/bfb0feeda3f226cc02fc877d090f4d9f0660280c))
+* **config:** validate workflow tier promotion checkout ([1c4916e](https://github.com/Bedatty-Engineering/modules-hub/commit/1c4916e96c3a140af02e4a5b94ca6ad03a6beeb7))
+
 ## [1.5.2](https://github.com/Bedatty-Engineering/modules-hub/compare/v1.5.1...v1.5.2) (2026-12-07)
 
 ### 🐛 Fixes
