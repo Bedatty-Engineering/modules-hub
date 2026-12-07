@@ -1,0 +1,112 @@
+name: Terraform Apply [Reusable]
+
+on:
+  workflow_call:
+    inputs:
+      terraform_version:
+        type: string
+        default: "1.7.5"
+      stacks_dir:
+        type: string
+        default: stacks
+      modules_dir:
+        type: string
+        default: modules
+      environment_prefix:
+        type: string
+        default: website-
+      use_makefile:
+        type: boolean
+        default: true
+
+permissions:
+  contents: read
+  issues: write
+  pull-requests: write
+
+env:
+  TF_CLI_ARGS: "-no-color"
+
+jobs:
+  detect-changes:
+    name: Detect changed stacks
+    runs-on: ubuntu-latest
+    outputs:
+      stacks: ${{ steps.changed.outputs.stacks }}
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 2
+
+      - name: Detect stacks
+        id: changed
+        uses: Bedatty-Engineering/modules-hub/composite/terraform/detect-stacks@tier-2
+        with:
+          stacks_dir: ${{ inputs.stacks_dir }}
+          modules_dir: ${{ inputs.modules_dir }}
+          range_mode: push
+
+  apply:
+    name: Apply · ${{ matrix.stack }}
+    needs: detect-changes
+    if: needs.detect-changes.outputs.stacks != '[]'
+    runs-on: ubuntu-latest
+    environment:
+      name: ${{ inputs.environment_prefix }}${{ matrix.stack }}
+    env:
+      TF_TOKEN_app_terraform_io: ${{ secrets.TF_API_TOKEN }}
+      TF_VAR_cloudflare_api_token: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+      TF_VAR_cloudflare_account_id: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+      TF_VAR_cloudflare_zone_id: ${{ secrets.CLOUDFLARE_ZONE_ID }}
+      TF_VAR_domain: ${{ vars.DOMAIN }}
+    strategy:
+      fail-fast: false
+      matrix:
+        stack: ${{ fromJson(needs.detect-changes.outputs.stacks) }}
+    concurrency:
+      group: terraform-apply-global
+      cancel-in-progress: false
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - name: Mask secrets
+        uses: Bedatty-Engineering/modules-hub/composite/terraform/mask-secrets@tier-2
+
+      - name: Setup Terraform
+        uses: Bedatty-Engineering/modules-hub/composite/terraform/setup@tier-2
+        with:
+          terraform_version: ${{ inputs.terraform_version }}
+
+      - name: Verify Terraform Cloud token
+        uses: Bedatty-Engineering/modules-hub/composite/terraform/verify-tfc-token@tier-2
+        with:
+          environment_label: ${{ inputs.environment_prefix }}${{ matrix.stack }}
+
+      - name: Init (Makefile)
+        if: inputs.use_makefile == true
+        uses: Bedatty-Engineering/modules-hub/composite/terraform/init-make@tier-2
+        with:
+          stack: ${{ matrix.stack }}
+
+      - name: Apply (Makefile)
+        id: apply_make
+        if: inputs.use_makefile == true
+        uses: Bedatty-Engineering/modules-hub/composite/terraform/apply-make@tier-2
+        with:
+          stack: ${{ matrix.stack }}
+
+      - name: Apply (directory)
+        id: apply_direct
+        if: inputs.use_makefile == false
+        uses: Bedatty-Engineering/modules-hub/composite/terraform/apply@tier-2
+        with:
+          working_directory: ${{ inputs.stacks_dir }}/${{ matrix.stack }}
+
+      - name: Report apply failure
+        if: failure()
+        uses: Bedatty-Engineering/modules-hub/composite/terraform/report-apply-failure@tier-2
+        with:
+          stack_name: ${{ matrix.stack }}

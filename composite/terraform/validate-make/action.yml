@@ -1,0 +1,15 @@
+name: Terraform validate via Makefile [composite]
+description: Runs make validate STACK=<stack> from the repository root.
+
+inputs:
+  stack:
+    required: true
+
+runs:
+  using: composite
+  steps:
+    - name: make validate
+      shell: bash
+      env:
+        STACK: ${{ inputs.stack }}
+      run: make validate "STACK=$STACK"

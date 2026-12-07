@@ -1,0 +1,22 @@
+# OS / filesystem
+.DS_Store
+Thumbs.db
+
+# Editor state
+.idea/
+.vscode/
+*.swp
+*.swo
+
+# Logs and temporary files
+*.log
+*.tmp
+
+# Node.js dependencies and generated output
+node_modules/
+dist/
+coverage/
+
+# Local agent state
+.claude/
+.codex/

@@ -1,0 +1,16 @@
+name: Terraform init via Makefile [composite]
+description: Runs make init STACK=<stack> from the repository root.
+
+inputs:
+  stack:
+    description: Stack folder name under stacks/
+    required: true
+
+runs:
+  using: composite
+  steps:
+    - name: make init
+      shell: bash
+      env:
+        STACK: ${{ inputs.stack }}
+      run: make init "STACK=$STACK"
