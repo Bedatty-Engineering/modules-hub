@@ -181,12 +181,43 @@ jobs:
               continue
             fi
 
-            failed="$(jq '[.[] | select(.state != "SUCCESS" and .state != "SKIPPED" and .state != "NEUTRAL" and .state != "PENDING" and .state != "EXPECTED")] | length' <<<"$other_checks")"
+            failed="$(jq '
+              [
+                .[]
+                | select(
+                    .state == "FAILURE"
+                    or .state == "CANCELLED"
+                    or .state == "TIMED_OUT"
+                    or .state == "ACTION_REQUIRED"
+                    or .state == "STARTUP_FAILURE"
+                    or .state == "STALE"
+                  )
+              ]
+              | length
+            ' <<<"$other_checks")"
             if [[ "$failed" -gt 0 ]]; then
               echo "::notice::At least one PR check did not pass; automatic approval skipped."
               exit 0
             fi
-            pending="$(jq '[.[] | select(.state == "PENDING" or .state == "EXPECTED")] | length' <<<"$other_checks")"
+            # Only success, skip, and neutral are terminal non-failure states.
+            # Queued, running, and any new GitHub check states must keep the gate waiting.
+            pending="$(jq '
+              [
+                .[]
+                | select(
+                    .state != "SUCCESS"
+                    and .state != "SKIPPED"
+                    and .state != "NEUTRAL"
+                    and .state != "FAILURE"
+                    and .state != "CANCELLED"
+                    and .state != "TIMED_OUT"
+                    and .state != "ACTION_REQUIRED"
+                    and .state != "STARTUP_FAILURE"
+                    and .state != "STALE"
+                  )
+              ]
+              | length
+            ' <<<"$other_checks")"
             if [[ "$pending" -eq 0 ]]; then
               review_count="$(gh api --paginate "repos/$GH_REPO/pulls/$PR_NUMBER/reviews?per_page=100" \
                 --jq '.[]' | jq -s --arg bot "$BOT_LOGIN" --arg sha "$PR_HEAD_SHA" \
