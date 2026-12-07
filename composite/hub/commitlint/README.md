@@ -34,6 +34,6 @@ so consumer repositories do not need Node.js files or dependencies.
 
 ## How it works
 
-1. Installs Node.js LTS and caches dependencies from this repository's lockfile.
+1. Installs Node.js LTS and the pinned dependencies from this repository's lockfile.
 2. Uses the consumer's commitlint config when present; otherwise, it uses this repository's config.
 3. Resolves the true merge-base with `git merge-base` and lints every commit in that range.
