@@ -46,6 +46,14 @@ updates:
           - "minor"
           - "patch"
 
+      mathieudutour:
+        patterns:
+          - "mathieudutour/*"
+        update-types:
+          - "major"
+          - "minor"
+          - "patch"
+
       hashicorp:
         patterns:
           - "hashicorp/*"

@@ -18,6 +18,10 @@ on:
         required: false
         type: boolean
         default: false
+    secrets:
+      repository_operator:
+        description: Optional release token for publishing as the repository operator
+        required: false
 
 permissions:
   contents: read
@@ -49,4 +53,4 @@ jobs:
           version: ${{ inputs.goreleaser_version }}
           args: ${{ inputs.dry_run && 'release --clean --snapshot' || 'release --clean' }}
         env:
-          GITHUB_TOKEN: ${{ github.token }}
+          GITHUB_TOKEN: ${{ secrets.repository_operator || github.token }}
