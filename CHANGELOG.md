@@ -1,3 +1,9 @@
+## [1.7.0](https://github.com/Bedatty-Engineering/modules-hub/compare/v1.6.2...v1.7.0) (2026-12-08)
+
+### ✨ Features
+
+* **release:** credit contributors in release notes ([#135](https://github.com/Bedatty-Engineering/modules-hub/issues/135)) — by [bedatty](https://github.com/bedatty) ([f20910b](https://github.com/Bedatty-Engineering/modules-hub/commit/f20910b3bd3ef244a28053c129b38c4692df6b60))
+
 ## [1.6.2](https://github.com/Bedatty-Engineering/modules-hub/compare/v1.6.1...v1.6.2) (2026-12-08)
 
 ### 🐛 Fixes
