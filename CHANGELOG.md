@@ -1,3 +1,9 @@
+## [1.6.2](https://github.com/Bedatty-Engineering/modules-hub/compare/v1.6.1...v1.6.2) (2026-12-08)
+
+### 🐛 Fixes
+
+* **config:** remove unsupported commitlint cache path ([#134](https://github.com/Bedatty-Engineering/modules-hub/issues/134)) ([7f36a83](https://github.com/Bedatty-Engineering/modules-hub/commit/7f36a83067678546003397fc689e35519905eaa7))
+
 ## [1.6.1](https://github.com/Bedatty-Engineering/modules-hub/compare/v1.6.0...v1.6.1) (2026-12-07)
 
 ### 🐛 Fixes
