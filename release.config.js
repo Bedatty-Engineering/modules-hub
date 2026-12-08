@@ -125,10 +125,10 @@ function deduplicateCommitGroups(context) {
 
   if (contributors.size > 0) {
     context.commitGroups.push({
-      title: "👥 Contributors",
+      title: "Authors",
       commits: [...contributors]
         .sort((left, right) => left.localeCompare(right))
-        .map((login) => ({ subject: `[@${login}](https://github.com/${login})` })),
+        .map((login) => ({ subject: `@${login}` })),
     });
   }
 
