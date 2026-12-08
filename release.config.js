@@ -88,7 +88,7 @@ async function transformCommitWithContributor(commit, context, options) {
 
   return {
     ...transformed,
-    subject: `${subject} — by [@${login}](https://github.com/${login})`,
+    subject: `${subject} — by &#64;${login}`,
   };
 }
 
@@ -98,7 +98,7 @@ function deduplicateCommitGroups(context) {
       const byChange = new Map();
       for (const commit of group.commits) {
         const key = `${commit.scope || ""}:${(commit.subject || "")
-          .replace(/\s+— by \[@?[^\]]+\]\(https:\/\/github\.com\/[^)]+\)\s*$/i, "")
+          .replace(/\s+— by \[[^\]]+\]\(https:\/\/github\.com\/[^)]+\)\s*$/i, "")
           .replace(/\s*\(\[#\d+\]\([^)]*\)\)\s*$/, "")
           .replace(/\s*\(#\d+\)\s*$/, "")
           .toLowerCase()
@@ -114,24 +114,6 @@ function deduplicateCommitGroups(context) {
       return { ...group, commits: [...byChange.values()] };
     })
     .filter((group) => group.commits.length > 0);
-
-  const contributors = new Set();
-  for (const group of context.commitGroups) {
-    for (const commit of group.commits) {
-      const match = /\[@([\w-]+)\]\(https:\/\/github\.com\/[\w-]+\)/i.exec(commit.subject || "");
-      if (match) contributors.add(match[1]);
-    }
-  }
-
-  if (contributors.size > 0) {
-    context.commitGroups.push({
-      title: "👥 Contributors",
-      commits: [...contributors]
-        .sort((left, right) => left.localeCompare(right))
-        .map((login) => ({ subject: `[@${login}](https://github.com/${login})` })),
-    });
-  }
-
   return context;
 }
 
