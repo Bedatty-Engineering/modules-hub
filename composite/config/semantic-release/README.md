@@ -17,9 +17,9 @@ GitHub Release but do not update `CHANGELOG.md` and do not push a release
 commit back to the repository — only the stable branch maintains the
 changelog.
 
-Stable release notes credit each change with a linked `@username` and include
-an `Authors` section listing the credited users. The release generator uses the
-associated pull request author, with the commit author as a fallback.
+Stable release notes credit each change with the linked GitHub username beside
+the change. The release generator uses the associated pull request author, with
+the commit author as a fallback.
 
 ## Usage
 
