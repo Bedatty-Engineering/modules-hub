@@ -88,7 +88,7 @@ async function transformCommitWithContributor(commit, context, options) {
 
   return {
     ...transformed,
-    subject: `${subject} — by [${login}](https://github.com/${login})`,
+    subject: `${subject} — by [@${login}](https://github.com/${login})`,
   };
 }
 
@@ -98,7 +98,7 @@ function deduplicateCommitGroups(context) {
       const byChange = new Map();
       for (const commit of group.commits) {
         const key = `${commit.scope || ""}:${(commit.subject || "")
-          .replace(/\s+— by \[[^\]]+\]\(https:\/\/github\.com\/[^)]+\)\s*$/i, "")
+          .replace(/\s+— by \[@?[^\]]+\]\(https:\/\/github\.com\/[^)]+\)\s*$/i, "")
           .replace(/\s*\(\[#\d+\]\([^)]*\)\)\s*$/, "")
           .replace(/\s*\(#\d+\)\s*$/, "")
           .toLowerCase()
