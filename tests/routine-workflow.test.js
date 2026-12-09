@@ -74,6 +74,7 @@ test("self maintenance and auto-approval callers keep triggers outside reusable 
   assert.equal(routine.jobs["resolve-merged-branch"].steps[0].env.SOURCE_BRANCH, "${{ github.event.pull_request.head.ref }}");
   assert.match(routine.jobs["merged-branch"].uses, /shared-workflows-public\/\.github\/workflows\/branch-cleanup\.yml@[a-f0-9]{40}$/);
   assert.equal(routine.jobs["merged-branch"].needs, "resolve-merged-branch");
+  assert.equal(routine.jobs["merged-branch"].if, "always() && needs.resolve-merged-branch.result == 'success'");
   assert.equal(routine.jobs["merged-branch"].secrets, undefined);
   assert.equal(routine.jobs["merged-branch"].with.merged_branch, "${{ needs.resolve-merged-branch.outputs.merged_branch }}");
   assert.equal(routine.jobs.routine.with.is_schedule, "${{ github.event_name == 'schedule' }}");
