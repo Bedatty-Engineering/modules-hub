@@ -5,6 +5,64 @@
 Read `commitlint.config.js` before proposing any commit. Allowed scopes for this repo:
 `terraform`, `config`, `hub`, `modules`, `release`, `deps`, `deps-dev`, `docs`
 
+## Repository architecture
+
+`modules-hub` publishes reusable GitHub Actions for Bedatty Engineering. Keep
+workflow orchestration separate from reusable step implementations:
+
+| Path | Purpose |
+|---|---|
+| `.github/workflows/*.yml` | Reusable workflows and `self-*` entrypoints |
+| `composite/config/` | Release, identity, and repository configuration steps |
+| `composite/hub/` | Validation, PR policy, reporting, and shared workflow tooling |
+| `composite/terraform/` | Terraform setup, validation, plan, apply, and reporting steps |
+| `docs/` | Caller guides and operational documentation for reusable workflows |
+| `tests/` | Node-based contract tests for workflows and composite metadata |
+
+The repo has three layers:
+
+1. **Caller workflow** in a product repository owns the event trigger and makes
+   one reusable-workflow call, passing only caller-specific inputs and secrets.
+2. **Reusable workflow** in `.github/workflows/` owns job orchestration,
+   permissions, runner selection, dependencies between jobs, and conditions.
+3. **Composite action** in `composite/<domain>/<name>/` packages a reusable
+   sequence of steps that runs inside one job.
+
+Keep each layer focused. A composite does not coordinate jobs; a reusable
+workflow should not copy a long step sequence that belongs in a composite; and
+a product caller should not duplicate the shared workflow's implementation.
+
+### Composite action structure
+
+Each composite lives in its own directory with `action.yml` and a sibling
+`README.md`. `action.yml` declares its name, purpose, inputs, outputs (when
+needed), and `runs.using: composite` with the ordered steps. The README explains
+what it does, required inputs and secrets, side effects, and a minimal usage
+example. Keep input names and defaults aligned between metadata, documentation,
+and callers. Pin external actions by commit SHA and include the upstream version
+in a comment; internal `modules-hub` composites use their full repository path
+when called from a reusable workflow.
+
+Put a composite under the domain that owns the capability: `config` for release
+and repository setup, `hub` for shared workflow and PR tooling, and `terraform`
+for Terraform operations. Prefer extending a relevant composite over duplicating
+its commands in a second workflow. New composites should be small enough to
+describe as one capability and should not hide unrelated setup or orchestration.
+
+## Local tests
+
+After `npm ci`, run `npm test` for the workflow and composite contract suite.
+The suite parses workflow YAML and checks the Go release pipeline's typed
+inputs, outputs, required secrets, tag-before-publish job wiring, and binary
+publisher compatibility. It also verifies every composite has valid metadata,
+at least one step, and a companion README. Add or update contract tests when a
+reusable workflow or composite changes; the PR validation workflow runs the
+suite automatically.
+
+Run `actionlint` for workflow syntax and `yamllint` for YAML style when changing
+workflow files. CI also checks composite pinning and README presence for changed
+composites.
+
 ## CI check output — warning/error annotation pattern
 
 **Any CI check added to this repo that produces warnings or errors MUST emit them as GitHub Actions annotations.**
