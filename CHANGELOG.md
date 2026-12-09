@@ -1,3 +1,21 @@
+## [1.10.1](https://github.com/Bedatty-Engineering/modules-hub/compare/v1.10.0...v1.10.1) (2026-12-09)
+
+### 🐛 Fixes
+
+* **config:** handle reusable routine event inputs — by &#64;bedatty ([ee8190b](https://github.com/Bedatty-Engineering/modules-hub/commit/ee8190bb73c6a6a28027eb556c4240c627289c07))
+* **config:** honor caller inputs in shared routines ([#144](https://github.com/Bedatty-Engineering/modules-hub/issues/144)) — by &#64;bedatty ([8a974a5](https://github.com/Bedatty-Engineering/modules-hub/commit/8a974a5e9030ef868222d0a73d4a2de894025f7d))
+
+## [1.10.0](https://github.com/Bedatty-Engineering/modules-hub/compare/v1.9.0...v1.10.0) (2026-12-09)
+
+### ✨ Features
+
+* **config:** add repository maintenance and approval workflows ([#143](https://github.com/Bedatty-Engineering/modules-hub/issues/143)) — by &#64;bedatty ([4d474c6](https://github.com/Bedatty-Engineering/modules-hub/commit/4d474c64d0e52b43cbd6617b8b6dc73783970556))
+* **config:** add repository routines and reusable auto-approval — by &#64;bedatty ([327213a](https://github.com/Bedatty-Engineering/modules-hub/commit/327213a5199f3fe2f3954caed5f24fefeae81303))
+
+### 🐛 Fixes
+
+* **config:** pin shared routine workflows — by &#64;bedatty ([d2f987c](https://github.com/Bedatty-Engineering/modules-hub/commit/d2f987c9e9f1b98acaf5e1a586e67eb0d77e1c68))
+
 ## [1.9.0](https://github.com/Bedatty-Engineering/modules-hub/compare/v1.8.0...v1.9.0) (2026-12-09)
 
 ### ✨ Features
