@@ -1,3 +1,10 @@
+## [1.10.3](https://github.com/Bedatty-Engineering/modules-hub/compare/v1.10.2...v1.10.3) (2026-12-09)
+
+### 🐛 Fixes
+
+* **config:** call branch cleanup directly after merges — by &#64;bedatty ([80e86d5](https://github.com/Bedatty-Engineering/modules-hub/commit/80e86d5c0781c56844d21c39cccc538ca2c0b9d9))
+* **config:** call branch cleanup directly after merges ([#146](https://github.com/Bedatty-Engineering/modules-hub/issues/146)) — by &#64;bedatty ([f84679c](https://github.com/Bedatty-Engineering/modules-hub/commit/f84679c8cf9541e2635b1bdd96fc4c7f09f1f5dc))
+
 ## [1.10.2](https://github.com/Bedatty-Engineering/modules-hub/compare/v1.10.1...v1.10.2) (2026-12-09)
 
 ### 🐛 Fixes
