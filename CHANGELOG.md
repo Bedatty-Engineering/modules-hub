@@ -1,3 +1,10 @@
+## [1.10.2](https://github.com/Bedatty-Engineering/modules-hub/compare/v1.10.1...v1.10.2) (2026-12-09)
+
+### 🐛 Fixes
+
+* **config:** pass merged PR branch into routine — by &#64;bedatty ([82d5a3b](https://github.com/Bedatty-Engineering/modules-hub/commit/82d5a3bd88f3a63b5f04bf5f557901dd8b5cf6c3))
+* **config:** pass merged PR branch into routine ([#145](https://github.com/Bedatty-Engineering/modules-hub/issues/145)) — by &#64;bedatty ([ef692af](https://github.com/Bedatty-Engineering/modules-hub/commit/ef692af4b0ca294073033f174eedc1f8863878a7))
+
 ## [1.10.1](https://github.com/Bedatty-Engineering/modules-hub/compare/v1.10.0...v1.10.1) (2026-12-09)
 
 ### 🐛 Fixes
