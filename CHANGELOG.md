@@ -1,3 +1,10 @@
+## [1.10.1](https://github.com/Bedatty-Engineering/modules-hub/compare/v1.10.0...v1.10.1) (2026-12-09)
+
+### 🐛 Fixes
+
+* **config:** handle reusable routine event inputs — by &#64;bedatty ([ee8190b](https://github.com/Bedatty-Engineering/modules-hub/commit/ee8190bb73c6a6a28027eb556c4240c627289c07))
+* **config:** honor caller inputs in shared routines ([#144](https://github.com/Bedatty-Engineering/modules-hub/issues/144)) — by &#64;bedatty ([8a974a5](https://github.com/Bedatty-Engineering/modules-hub/commit/8a974a5e9030ef868222d0a73d4a2de894025f7d))
+
 ## [1.10.0](https://github.com/Bedatty-Engineering/modules-hub/compare/v1.9.0...v1.10.0) (2026-12-09)
 
 ### ✨ Features
