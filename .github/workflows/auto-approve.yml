@@ -1,0 +1,208 @@
+name: Auto-approve allowlisted PR authors [Reusable]
+
+on:
+  workflow_call:
+    inputs:
+      target_branch:
+        description: Only approve PRs targeting this branch
+        required: false
+        type: string
+        default: main
+      validation_workflow_name:
+        description: Required workflow name for workflow_run callers; empty skips this check
+        required: false
+        type: string
+        default: ""
+    secrets:
+      REPOSITORY_OPERATOR:
+        description: bedatty-bot token with permission to approve pull requests
+        required: false
+
+permissions:
+  contents: read
+  checks: read
+  pull-requests: read
+
+jobs:
+  approve:
+    name: Auto-approve allowlisted PR authors
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    concurrency:
+      group: auto-approve-${{ github.repository }}-${{ github.event.pull_request.number || github.event.workflow_run.id }}
+      cancel-in-progress: false
+    if: >-
+      (github.event_name == 'pull_request'
+        && github.event.pull_request.base.ref == inputs.target_branch
+        && github.event.pull_request.draft != true)
+      || (github.event_name == 'workflow_run'
+        && github.event.workflow_run.event == 'pull_request'
+        && github.event.workflow_run.conclusion == 'success'
+        && (inputs.validation_workflow_name == '' || github.event.workflow_run.name == inputs.validation_workflow_name))
+    steps:
+      - name: Resolve eligible pull request
+        id: pr
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          EVENT_NAME: ${{ github.event_name }}
+          EVENT_PR_NUMBER: ${{ github.event.pull_request.number }}
+          EVENT_PR_SHA: ${{ github.event.pull_request.head.sha }}
+          EVENT_PR_AUTHOR: ${{ github.event.pull_request.user.login }}
+          EVENT_PR_BASE: ${{ github.event.pull_request.base.ref }}
+          RUN_HEAD_SHA: ${{ github.event.workflow_run.head_sha }}
+          RUN_PRS: ${{ toJSON(github.event.workflow_run.pull_requests) }}
+          TARGET_BRANCH: ${{ inputs.target_branch }}
+          AUTO_APPROVE_USERS: ${{ vars.PR_AUTO_APPROVE_USERS }}
+          BOT_TOKEN_AVAILABLE: ${{ secrets.REPOSITORY_OPERATOR != '' }}
+          BOT_LOGIN: bedatty-bot
+        shell: bash
+        run: |
+          set -euo pipefail
+
+          if [[ "$BOT_TOKEN_AVAILABLE" != "true" ]]; then
+            echo "::notice::REPOSITORY_OPERATOR is unavailable; automatic approval was skipped."
+            exit 0
+          fi
+          if [[ -z "$AUTO_APPROVE_USERS" ]]; then
+            echo "::notice::PR_AUTO_APPROVE_USERS is not configured; automatic approval was skipped."
+            exit 0
+          fi
+
+          if [[ "$EVENT_NAME" == "pull_request" ]]; then
+            number="$EVENT_PR_NUMBER"
+            expected_sha="$EVENT_PR_SHA"
+            author="$EVENT_PR_AUTHOR"
+            base="$EVENT_PR_BASE"
+          else
+            expected_sha="$RUN_HEAD_SHA"
+            event_pr="$(jq -c --arg base "$TARGET_BRANCH" \
+              '[.[] | select(.base.ref == $base)] | .[0] // empty' <<<"${RUN_PRS:-[]}")"
+            if [[ -n "$event_pr" ]]; then
+              number="$(jq -r '.number' <<<"$event_pr")"
+              expected_sha="$(jq -r '.head.sha' <<<"$event_pr")"
+            else
+              prs="$(gh api --paginate --jq '.[]' "repos/$GH_REPO/commits/$expected_sha/pulls?per_page=100" | jq -s '.')"
+              match="$(jq -c --arg sha "$expected_sha" --arg base "$TARGET_BRANCH" --arg repo "$GH_REPO" \
+                '[.[] | select(.state == "open" and .base.ref == $base and .head.sha == $sha and .base.repo.full_name == $repo)] | .[0] // empty' \
+                <<<"$prs")"
+              if [[ -z "$match" ]]; then
+                echo "::notice::No open pull request for this validation run and target branch."
+                exit 0
+              fi
+              number="$(jq -r '.number' <<<"$match")"
+              expected_sha="$(jq -r '.head.sha' <<<"$match")"
+            fi
+            pr_json="$(gh api "repos/$GH_REPO/pulls/$number")"
+            author="$(jq -r '.user.login' <<<"$pr_json")"
+            base="$(jq -r '.base.ref' <<<"$pr_json")"
+            current_sha="$(jq -r '.head.sha' <<<"$pr_json")"
+            if [[ "$(jq -r '.state' <<<"$pr_json")" != "open" || "$current_sha" != "$expected_sha" ]]; then
+              echo "::notice::The pull request is closed or changed after validation; approval was skipped."
+              exit 0
+            fi
+          fi
+
+          if [[ "$base" != "$TARGET_BRANCH" || "${author,,}" == "${BOT_LOGIN,,}" ]]; then
+            echo "::notice::The pull request is outside the approval policy."
+            exit 0
+          fi
+          if ! printf '%s\n' "$AUTO_APPROVE_USERS" \
+            | tr ',; ' '\n' \
+            | sed 's/^[[:space:]]*//; s/[[:space:]]*$//; /^$/d' \
+            | tr '[:upper:]' '[:lower:]' \
+            | grep -Fxq -- "${author,,}"; then
+            echo "::notice::PR author is not listed in PR_AUTO_APPROVE_USERS."
+            exit 0
+          fi
+
+          echo "number=$number" >> "$GITHUB_OUTPUT"
+          echo "sha=$expected_sha" >> "$GITHUB_OUTPUT"
+
+      - name: Wait for all checks on this commit
+        id: gate
+        if: steps.pr.outputs.number != ''
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          PR_NUMBER: ${{ steps.pr.outputs.number }}
+          PR_HEAD_SHA: ${{ steps.pr.outputs.sha }}
+          BOT_LOGIN: bedatty-bot
+        shell: bash
+        run: |
+          set -euo pipefail
+
+          remaining=55
+          while (( remaining > 0 )); do
+            pr_json="$(gh api "repos/$GH_REPO/pulls/$PR_NUMBER")"
+            current_sha="$(jq -r '.head.sha' <<<"$pr_json")"
+            pr_state="$(jq -r '.state' <<<"$pr_json")"
+            is_draft="$(jq -r '.draft' <<<"$pr_json")"
+            if [[ "$pr_state" != "open" || "$is_draft" == "true" || "$current_sha" != "$PR_HEAD_SHA" ]]; then
+              echo "::notice::PR state or head commit changed while checks were running; approval skipped."
+              exit 0
+            fi
+
+            checks="$(gh pr checks "$PR_NUMBER" --json name,state 2>/dev/null || true)"
+            if ! jq -e 'type == "array"' >/dev/null 2>&1 <<<"$checks"; then
+              checks='[]'
+            fi
+            other_checks="$(jq -c '
+              [.[] | select((.name | ascii_downcase | contains("auto-approve allowlisted pr authors")) | not)]
+            ' <<<"$checks")"
+            count="$(jq 'length' <<<"$other_checks")"
+            if [[ "$count" -eq 0 ]]; then
+              echo "::notice::No other checks are reported yet; waiting."
+              remaining=$((remaining - 1))
+              sleep 30
+              continue
+            fi
+
+            failed="$(jq '[.[] | select(.state == "FAILURE" or .state == "CANCELLED" or .state == "TIMED_OUT" or .state == "ACTION_REQUIRED" or .state == "STARTUP_FAILURE" or .state == "STALE")] | length' <<<"$other_checks")"
+            if [[ "$failed" -gt 0 ]]; then
+              echo "::notice::At least one PR check did not pass; automatic approval skipped."
+              exit 0
+            fi
+
+            pending="$(jq '[.[] | select(.state != "SUCCESS" and .state != "SKIPPED" and .state != "NEUTRAL" and .state != "FAILURE" and .state != "CANCELLED" and .state != "TIMED_OUT" and .state != "ACTION_REQUIRED" and .state != "STARTUP_FAILURE" and .state != "STALE")] | length' <<<"$other_checks")"
+            if [[ "$pending" -eq 0 ]]; then
+              reviews="$(gh api --paginate --jq '.[]' "repos/$GH_REPO/pulls/$PR_NUMBER/reviews?per_page=100" | jq -s '.')"
+              approved="$(jq --arg bot "$BOT_LOGIN" --arg sha "$PR_HEAD_SHA" '[.[] | select(.user.login == $bot and .state == "APPROVED" and .commit_id == $sha)] | length' <<<"$reviews")"
+              if [[ "$approved" -gt 0 ]]; then
+                echo "::notice::bedatty-bot has already approved this commit."
+                exit 0
+              fi
+              echo "approve=true" >> "$GITHUB_OUTPUT"
+              exit 0
+            fi
+
+            echo "::notice::Waiting for $pending pending or expected check(s)."
+            remaining=$((remaining - 1))
+            sleep 30
+          done
+
+          echo "::notice::Checks did not finish within 27 minutes; automatic approval skipped."
+
+      - name: Submit approval as bedatty-bot
+        if: steps.gate.outputs.approve == 'true'
+        env:
+          GH_TOKEN: ${{ secrets.REPOSITORY_OPERATOR }}
+          GH_REPO: ${{ github.repository }}
+          PR_NUMBER: ${{ steps.pr.outputs.number }}
+          PR_HEAD_SHA: ${{ steps.pr.outputs.sha }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          bot_login="$(gh api user --jq '.login')"
+          if [[ "$bot_login" != "bedatty-bot" ]]; then
+            echo "::error::REPOSITORY_OPERATOR must authenticate as bedatty-bot (got $bot_login)."
+            exit 1
+          fi
+          current_sha="$(gh api "repos/$GH_REPO/pulls/$PR_NUMBER" --jq '.head.sha')"
+          if [[ "$current_sha" != "$PR_HEAD_SHA" ]]; then
+            echo "::notice::PR head changed before approval; skipping this review."
+            exit 0
+          fi
+          gh api --method POST "repos/$GH_REPO/pulls/$PR_NUMBER/reviews" \
+            --field event=APPROVE \
+            --field body='All checks passed for this commit and the PR author is allowlisted.'

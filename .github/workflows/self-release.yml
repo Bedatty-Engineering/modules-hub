@@ -2,7 +2,7 @@ name: Release
 
 on:
   push:
-    branches: [main, dev]
+    branches: [main, stg, dev]
 
 permissions:
   contents: write
@@ -18,4 +18,26 @@ jobs:
     uses: ./.github/workflows/release.yml
     with:
       ref: ${{ github.ref_name }}
+    secrets: inherit
+
+  promote-tiers:
+    name: Promote stable release through tiers
+    if: github.ref_name == 'main' && needs.release.outputs.new_release_published == 'true'
+    needs: release
+    uses: ./.github/workflows/tier-promotion.yml
+    with:
+      tag: ${{ needs.release.outputs.new_release_git_tag }}
+      dry_run: false
+    secrets: inherit
+
+  backmerge-stable-to-dev:
+    name: Backmerge stable release into dev
+    if: github.ref_name == 'main' && needs.release.outputs.new_release_published == 'true'
+    needs: release
+    uses: ./.github/workflows/backmerge.yml
+    with:
+      source_branch: main
+      target_branch: dev
+      mode: direct-with-pr-fallback
+      pr_labels: backmerge
     secrets: inherit

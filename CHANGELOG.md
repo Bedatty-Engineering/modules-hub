@@ -1,11 +1,135 @@
+## [1.11.0](https://github.com/Bedatty-Engineering/modules-hub/compare/v1.10.4...v1.11.0) (2026-12-09)
+
+### ✨ Features
+
+* **config:** add label sync and backmerge routines — by &#64;bedatty ([59b7c47](https://github.com/Bedatty-Engineering/modules-hub/commit/59b7c478d09360632ec1bed27c03339983f1fdaa))
+* **config:** add label sync and backmerge routines ([#150](https://github.com/Bedatty-Engineering/modules-hub/issues/150)) — by &#64;bedatty ([5f22520](https://github.com/Bedatty-Engineering/modules-hub/commit/5f225203a737c03a83ecdca96b454cbf1565fa67))
+
+## [1.10.4](https://github.com/Bedatty-Engineering/modules-hub/compare/v1.10.3...v1.10.4) (2026-12-09)
+
+### 🐛 Fixes
+
+* **config:** gate branch cleanup on resolver result ([#147](https://github.com/Bedatty-Engineering/modules-hub/issues/147)) — by &#64;bedatty ([9e376ba](https://github.com/Bedatty-Engineering/modules-hub/commit/9e376ba3d87b663790a73e74911e7e609884ddf6))
+* **config:** honor successful routine resolver — by &#64;bedatty ([79a1c0d](https://github.com/Bedatty-Engineering/modules-hub/commit/79a1c0d62fd8477097e8c734fa6ca232b3674d15))
+* **config:** invoke shared branch cleanup composite — by &#64;bedatty ([71d0ba6](https://github.com/Bedatty-Engineering/modules-hub/commit/71d0ba6673f5e293d85182c62bc884e9520466d1))
+* **config:** invoke shared branch cleanup composite ([#149](https://github.com/Bedatty-Engineering/modules-hub/issues/149)) — by &#64;bedatty ([fd828a8](https://github.com/Bedatty-Engineering/modules-hub/commit/fd828a8c143cc09db1fa2e4b9d4be0b628f89a2a))
+* **config:** isolate merged branch cleanup ([#148](https://github.com/Bedatty-Engineering/modules-hub/issues/148)) — by &#64;bedatty ([7c5f488](https://github.com/Bedatty-Engineering/modules-hub/commit/7c5f4889f64c63d5a8ba0ef6488067b96bcae562))
+* **config:** isolate merged branch cleanup trigger — by &#64;bedatty ([c7a5b24](https://github.com/Bedatty-Engineering/modules-hub/commit/c7a5b24cd06f38bdbf46e830e4be40f9171f1893))
+
+## [1.10.3](https://github.com/Bedatty-Engineering/modules-hub/compare/v1.10.2...v1.10.3) (2026-12-09)
+
+### 🐛 Fixes
+
+* **config:** call branch cleanup directly after merges — by &#64;bedatty ([80e86d5](https://github.com/Bedatty-Engineering/modules-hub/commit/80e86d5c0781c56844d21c39cccc538ca2c0b9d9))
+* **config:** call branch cleanup directly after merges ([#146](https://github.com/Bedatty-Engineering/modules-hub/issues/146)) — by &#64;bedatty ([f84679c](https://github.com/Bedatty-Engineering/modules-hub/commit/f84679c8cf9541e2635b1bdd96fc4c7f09f1f5dc))
+
+## [1.10.2](https://github.com/Bedatty-Engineering/modules-hub/compare/v1.10.1...v1.10.2) (2026-12-09)
+
+### 🐛 Fixes
+
+* **config:** pass merged PR branch into routine — by &#64;bedatty ([82d5a3b](https://github.com/Bedatty-Engineering/modules-hub/commit/82d5a3bd88f3a63b5f04bf5f557901dd8b5cf6c3))
+* **config:** pass merged PR branch into routine ([#145](https://github.com/Bedatty-Engineering/modules-hub/issues/145)) — by &#64;bedatty ([ef692af](https://github.com/Bedatty-Engineering/modules-hub/commit/ef692af4b0ca294073033f174eedc1f8863878a7))
+
+## [1.10.1](https://github.com/Bedatty-Engineering/modules-hub/compare/v1.10.0...v1.10.1) (2026-12-09)
+
+### 🐛 Fixes
+
+* **config:** handle reusable routine event inputs — by &#64;bedatty ([ee8190b](https://github.com/Bedatty-Engineering/modules-hub/commit/ee8190bb73c6a6a28027eb556c4240c627289c07))
+* **config:** honor caller inputs in shared routines ([#144](https://github.com/Bedatty-Engineering/modules-hub/issues/144)) — by &#64;bedatty ([8a974a5](https://github.com/Bedatty-Engineering/modules-hub/commit/8a974a5e9030ef868222d0a73d4a2de894025f7d))
+
+## [1.10.0](https://github.com/Bedatty-Engineering/modules-hub/compare/v1.9.0...v1.10.0) (2026-12-09)
+
+### ✨ Features
+
+* **config:** add repository maintenance and approval workflows ([#143](https://github.com/Bedatty-Engineering/modules-hub/issues/143)) — by &#64;bedatty ([4d474c6](https://github.com/Bedatty-Engineering/modules-hub/commit/4d474c64d0e52b43cbd6617b8b6dc73783970556))
+* **config:** add repository routines and reusable auto-approval — by &#64;bedatty ([327213a](https://github.com/Bedatty-Engineering/modules-hub/commit/327213a5199f3fe2f3954caed5f24fefeae81303))
+
+### 🐛 Fixes
+
+* **config:** pin shared routine workflows — by &#64;bedatty ([d2f987c](https://github.com/Bedatty-Engineering/modules-hub/commit/d2f987c9e9f1b98acaf5e1a586e67eb0d77e1c68))
+
+## [1.9.0](https://github.com/Bedatty-Engineering/modules-hub/compare/v1.8.0...v1.9.0) (2026-12-09)
+
+### ✨ Features
+
+* **release:** add unified Go binary release workflow — by &#64;bedatty ([4252dea](https://github.com/Bedatty-Engineering/modules-hub/commit/4252deab535fa6b372ea806b04564f4060ef99ec))
+* **release:** add unified Go binary release workflow ([#142](https://github.com/Bedatty-Engineering/modules-hub/issues/142)) — by &#64;bedatty ([b89eb82](https://github.com/Bedatty-Engineering/modules-hub/commit/b89eb8243998cefa8454fa28650441270c0b464e))
+
+### 🐛 Fixes
+
+* **hub:** filter approved tier workflow refs — by &#64;bedatty ([056969c](https://github.com/Bedatty-Engineering/modules-hub/commit/056969cc0d782f04f56e45a68d4a7e70c62527f6))
+* **release:** target node test files explicitly — by &#64;bedatty ([dcfcec5](https://github.com/Bedatty-Engineering/modules-hub/commit/dcfcec5417e283aec1a24dbeefd20ed01fef513c))
+
+### 📚 Documentation
+
+* **docs:** document repository and Go release workflow — by &#64;bedatty ([f8da2b7](https://github.com/Bedatty-Engineering/modules-hub/commit/f8da2b74c5cdc4ca75e7b631dfb0a25bc99acbfd))
+
+## [1.8.0](https://github.com/Bedatty-Engineering/modules-hub/compare/v1.7.0...v1.8.0) (2026-12-09)
+
+### ✨ Features
+
+* **release:** automate Go binary version tags — by &#64;bedatty ([c3747c0](https://github.com/Bedatty-Engineering/modules-hub/commit/c3747c0c5b9c229b506d7e0239727644fb75770c))
+* **release:** automate Go binary version tags ([#139](https://github.com/Bedatty-Engineering/modules-hub/issues/139)) — by &#64;bedatty ([29d427e](https://github.com/Bedatty-Engineering/modules-hub/commit/29d427e2769ba76ae73426eddd3da8c3d1864ef5))
+
+### 🐛 Fixes
+
+* **release:** add contributors section to release notes — by &#64;bedatty ([76f961d](https://github.com/Bedatty-Engineering/modules-hub/commit/76f961d07b7b728974d6a8dc334d6e465cbea46d))
+* **release:** add contributors section to release notes ([#137](https://github.com/Bedatty-Engineering/modules-hub/issues/137)) — by &#64;bedatty ([04ca5ee](https://github.com/Bedatty-Engineering/modules-hub/commit/04ca5ee446097b16061460f09de3fcf360a8efbd))
+* **release:** credit each change with an at handle — by &#64;bedatty ([82d1063](https://github.com/Bedatty-Engineering/modules-hub/commit/82d1063bf5db2ed1a76cb2d1f30477d9c35b3b78))
+* **release:** keep contributor credit beside each change — by &#64;bedatty ([a40e1cf](https://github.com/Bedatty-Engineering/modules-hub/commit/a40e1cf33381de75b04c4c91b6dab2b43fd3cc0e))
+* **release:** keep contributor credit beside each change ([#138](https://github.com/Bedatty-Engineering/modules-hub/issues/138)) — by &#64;bedatty ([ebd57b1](https://github.com/Bedatty-Engineering/modules-hub/commit/ebd57b18244f0bc1ad482a68339b20c7011c412e))
+* **release:** mention contributors in release notes — by &#64;bedatty ([d411bae](https://github.com/Bedatty-Engineering/modules-hub/commit/d411bae3be195badc0225d13ac913c7abf605109))
+* **release:** mention contributors in release notes ([#136](https://github.com/Bedatty-Engineering/modules-hub/issues/136)) — by &#64;bedatty ([c93f7c4](https://github.com/Bedatty-Engineering/modules-hub/commit/c93f7c46667aa645f002bd205e48ba21630bab51))
+* **release:** use authors format from alpha releases — by &#64;bedatty ([b6e913b](https://github.com/Bedatty-Engineering/modules-hub/commit/b6e913b5ee59f92402780ff985b340a752ea70cf))
+
+## [1.7.0](https://github.com/Bedatty-Engineering/modules-hub/compare/v1.6.2...v1.7.0) (2026-12-08)
+
+### ✨ Features
+
+* **release:** credit contributors in release notes ([#135](https://github.com/Bedatty-Engineering/modules-hub/issues/135)) — by [bedatty](https://github.com/bedatty) ([f20910b](https://github.com/Bedatty-Engineering/modules-hub/commit/f20910b3bd3ef244a28053c129b38c4692df6b60))
+
+## [1.6.2](https://github.com/Bedatty-Engineering/modules-hub/compare/v1.6.1...v1.6.2) (2026-12-08)
+
+### 🐛 Fixes
+
+* **config:** remove unsupported commitlint cache path ([#134](https://github.com/Bedatty-Engineering/modules-hub/issues/134)) ([7f36a83](https://github.com/Bedatty-Engineering/modules-hub/commit/7f36a83067678546003397fc689e35519905eaa7))
+
+## [1.6.1](https://github.com/Bedatty-Engineering/modules-hub/compare/v1.6.0...v1.6.1) (2026-12-07)
+
+### 🐛 Fixes
+
+* **config:** make commitlint portable across consumers ([#133](https://github.com/Bedatty-Engineering/modules-hub/issues/133)) ([244a10c](https://github.com/Bedatty-Engineering/modules-hub/commit/244a10c68ee374e9228311d5e1fb72cf03b5d29b))
+
+## [1.6.0](https://github.com/Bedatty-Engineering/modules-hub/compare/v1.5.2...v1.6.0) (2026-12-07)
+
+### ✨ Features
+
+* **config:** map release branches to environments ([4cdc055](https://github.com/Bedatty-Engineering/modules-hub/commit/4cdc055f9974c98e741f4f6b45fdc9b2159555fd))
+* **release:** add workflow promotion tiers ([#132](https://github.com/Bedatty-Engineering/modules-hub/issues/132)) ([8876b6d](https://github.com/Bedatty-Engineering/modules-hub/commit/8876b6da83d62cdc560b6aad2cb4388d2c2964ac))
+
+### 🐛 Fixes
+
+* **config:** isolate tier promotion source checkout ([bfb0fee](https://github.com/Bedatty-Engineering/modules-hub/commit/bfb0feeda3f226cc02fc877d090f4d9f0660280c))
+* **config:** validate workflow tier promotion checkout ([1c4916e](https://github.com/Bedatty-Engineering/modules-hub/commit/1c4916e96c3a140af02e4a5b94ca6ad03a6beeb7))
+
+## [1.5.2](https://github.com/Bedatty-Engineering/modules-hub/compare/v1.5.1...v1.5.2) (2026-12-07)
+
+### 🐛 Fixes
+
+* **config:** restrict release workflow refs ([27fd735](https://github.com/Bedatty-Engineering/modules-hub/commit/27fd73526d5085e390af773f0fb976f4f4375e71))
+* **config:** secure release workflow and update dependencies ([#129](https://github.com/Bedatty-Engineering/modules-hub/issues/129)) ([ea12f3f](https://github.com/Bedatty-Engineering/modules-hub/commit/ea12f3f60a6f1e45631b428c1823a4fa0e2a487a))
+* **config:** wait for running checks before approval ([11ecb1d](https://github.com/Bedatty-Engineering/modules-hub/commit/11ecb1d9a2eeddd4147ffa1717148a8a4cf57939))
+* **config:** wrap auto-approval jq filters ([5aa3535](https://github.com/Bedatty-Engineering/modules-hub/commit/5aa35358d860474942ec832e845817a378b8a871))
+* **release:** restore compatible changelog preset ([#130](https://github.com/Bedatty-Engineering/modules-hub/issues/130)) ([c35acdf](https://github.com/Bedatty-Engineering/modules-hub/commit/c35acdf8799d5fb139f55a15c4f0848c8bbbf81a))
+
 ## [1.5.0](https://github.com/Bedatty-Engineering/modules-hub/compare/v1.4.3...v1.5.0) (2026-12-07)
 
-### Features
+### ✨ Features
 
 * **config:** auto approve eligible pull requests ([224df15](https://github.com/Bedatty-Engineering/modules-hub/commit/224df15c5cbfcba9494032637572356effd3a5cd))
 * **release:** add Go binary release workflow ([3d56453](https://github.com/Bedatty-Engineering/modules-hub/commit/3d564536d94fb1a53e22e5a391917630d088df37))
 
-### Bug Fixes
+### 🐛 Fixes
 
 * **config:** allow Dependabot development updates ([126aad2](https://github.com/Bedatty-Engineering/modules-hub/commit/126aad2802a4e2fb382d198de4f9fd28961df3ec))
 * **config:** restore required blocking check name ([b0d31b6](https://github.com/Bedatty-Engineering/modules-hub/commit/b0d31b6ecb0e344d6258bf668880ad948aa29eca))
@@ -14,45 +138,28 @@
 * **release:** publish git refs as bedatty-bot ([23ff1de](https://github.com/Bedatty-Engineering/modules-hub/commit/23ff1de3b972c271ce8f888628aaeaef003e933a))
 * **release:** repair checkout and validation reporting ([622b309](https://github.com/Bedatty-Engineering/modules-hub/commit/622b309819a4f5e6b85718eb863fa09a74dc9a23))
 
-### Authors
-
-- @bedatty
-- @bedatty-bot
-
 ## [1.4.3](https://github.com/Bedatty-Engineering/modules-hub/compare/v1.4.2...v1.4.3) (2026-06-10)
 
-### Bug Fixes
+### 🐛 Fixes
 
 * **hub:** remove unsupported actionlint rule id ([3b96b0e](https://github.com/Bedatty-Engineering/modules-hub/commit/3b96b0ee27e588d7640b317124197033e46fe5d8))
 
-### Authors
-
-- @bedatty
-
 ## [1.4.2](https://github.com/Bedatty-Engineering/modules-hub/compare/v1.4.1...v1.4.2) (2026-06-09)
 
-### Bug Fixes
+### 🐛 Fixes
 
 * **hub:** add platform check toggles to validate reusable ([#77](https://github.com/Bedatty-Engineering/modules-hub/issues/77)) ([6454c70](https://github.com/Bedatty-Engineering/modules-hub/commit/6454c70626e1aac7feb28b530300e1406976876e))
 
-### Authors
-
-- @bedatty
-
 ## [1.4.1](https://github.com/Bedatty-Engineering/modules-hub/compare/v1.4.0...v1.4.1) (2026-06-05)
 
-### Bug Fixes
+### 🐛 Fixes
 
 * **config:** pin reusable workflow composites to v1 ([#73](https://github.com/Bedatty-Engineering/modules-hub/issues/73)) ([f84f881](https://github.com/Bedatty-Engineering/modules-hub/commit/f84f881cfa2eb3f676b58c86466fdc836a190abc))
 * **release:** trigger self release on push ([3910e0d](https://github.com/Bedatty-Engineering/modules-hub/commit/3910e0dafe04604cbaa12996881258f013971856))
 
-### Authors
-
-- @bedatty
-
 ## [1.4.0](https://github.com/Bedatty-Engineering/modules-hub/compare/v1.3.1...v1.4.0) (2026-05-30)
 
-### Features
+### ✨ Features
 
 * **config:** fold CodeQL into PR validation entrypoint ([e0bce6a](https://github.com/Bedatty-Engineering/modules-hub/commit/e0bce6adace4f1a702f9371417bbcd8876273a4e))
 * **config:** gate actionlint and CodeQL on changed file types ([47db3a2](https://github.com/Bedatty-Engineering/modules-hub/commit/47db3a292ac533d168642522c77cac3b223dd252))
@@ -65,7 +172,7 @@
 * **hub:** surface error messages in pr-summary dropdown on failure ([38fbfc3](https://github.com/Bedatty-Engineering/modules-hub/commit/38fbfc378d4247f28bcefe2d51a14f1d232c1ec6))
 * **hub:** surface yamllint findings in PR summary; fix CodeQL on.push warning ([3f26795](https://github.com/Bedatty-Engineering/modules-hub/commit/3f26795f3febf1b1340d8699c67c6ee010bde55b))
 
-### Bug Fixes
+### 🐛 Fixes
 
 * **config:** correct tj-actions output names in validate-modules-hub changed-files ([6e0cfe1](https://github.com/Bedatty-Engineering/modules-hub/commit/6e0cfe1f7635fe6c26eb8935397aa93ccd0434c6))
 * **config:** grant issues: write to caller for pr-assignee composite ([999e098](https://github.com/Bedatty-Engineering/modules-hub/commit/999e0980d7913d6b56eee64473469222c96e2665))
@@ -84,52 +191,36 @@
 * **hub:** use printf to write actionlint format template avoiding parse error ([bab2096](https://github.com/Bedatty-Engineering/modules-hub/commit/bab2096ebb709e2f6a76be26e94f0df086e712a3))
 * **hub:** YAML parse errors in pr-size, pr-labels, pr-summary ([b783afe](https://github.com/Bedatty-Engineering/modules-hub/commit/b783afe7108dc7677286659c395cdf842b8a3c6f))
 
-### Authors
-
-- @bedatty
-
 ## [1.3.1](https://github.com/Bedatty-Engineering/modules-hub/compare/v1.3.0...v1.3.1) (2026-05-15)
 
-### Bug Fixes
+### 🐛 Fixes
 
 * **hub:** pr-title regex parse error in bash 5.x ([1e5d154](https://github.com/Bedatty-Engineering/modules-hub/commit/1e5d1544cc3274d8069bab1ad485d5868238afa3)), closes [#57](https://github.com/Bedatty-Engineering/modules-hub/issues/57)
 
-### Authors
-
-- @bedatty
-
 ## [1.3.0](https://github.com/Bedatty-Engineering/modules-hub/compare/v1.2.1...v1.3.0) (2026-05-14)
 
-### Features
+### ✨ Features
 
 * **config:** integrate pr-* composites into validate workflow ([#55](https://github.com/Bedatty-Engineering/modules-hub/issues/55)) ([5befe46](https://github.com/Bedatty-Engineering/modules-hub/commit/5befe4668e6db7b6b4e890e971cdc550858ab481)), closes [#54](https://github.com/Bedatty-Engineering/modules-hub/issues/54)
 * **hub:** add pr-* composites for PR-hygiene validation ([#54](https://github.com/Bedatty-Engineering/modules-hub/issues/54)) ([8d66d16](https://github.com/Bedatty-Engineering/modules-hub/commit/8d66d16a1016299665f0f047e5c92765d315fed8))
 
-### Bug Fixes
+### 🐛 Fixes
 
 * **config:** split validate into generic and modules-hub reusables ([6b77afe](https://github.com/Bedatty-Engineering/modules-hub/commit/6b77afe63e249286e4fd5bd7373197253496cedb))
 
-### Authors
-
-- @bedatty
-
 ## [1.2.1](https://github.com/Bedatty-Engineering/modules-hub/compare/v1.2.0...v1.2.1) (2026-05-13)
 
-### Bug Fixes
+### 🐛 Fixes
 
 * **config:** suppress unpinned-tag for first-party composites ([#51](https://github.com/Bedatty-Engineering/modules-hub/issues/51)) ([49c7cab](https://github.com/Bedatty-Engineering/modules-hub/commit/49c7cab79b84bd161be5089ba3dbd7e9e25d94b2)), closes [#44](https://github.com/Bedatty-Engineering/modules-hub/issues/44)
 
-### Authors
-
-- @bedatty
-
 ## [1.2.0](https://github.com/Bedatty-Engineering/modules-hub/compare/v1.1.0...v1.2.0) (2026-05-12)
 
-### Features
+### ✨ Features
 
 * **config:** enable stg branch for validate/release pipeline ([#36](https://github.com/Bedatty-Engineering/modules-hub/issues/36)) ([3439614](https://github.com/Bedatty-Engineering/modules-hub/commit/3439614d2e5c84efb2ba86c3966ee86bb351fb60)), closes [#30](https://github.com/Bedatty-Engineering/modules-hub/issues/30) [#33](https://github.com/Bedatty-Engineering/modules-hub/issues/33) [#34](https://github.com/Bedatty-Engineering/modules-hub/issues/34)
 
-### Bug Fixes
+### 🐛 Fixes
 
 * **config:** extract release workflow steps into composites ([#33](https://github.com/Bedatty-Engineering/modules-hub/issues/33)) ([dce031a](https://github.com/Bedatty-Engineering/modules-hub/commit/dce031a2f66eb648400d7cd6f2a56d1c3402495c))
 * **config:** make GPG_PASSPHRASE secret optional in release workflow ([#34](https://github.com/Bedatty-Engineering/modules-hub/issues/34)) ([de8f7b6](https://github.com/Bedatty-Engineering/modules-hub/commit/de8f7b6e48041420983c0cab6636b05339843c78))
@@ -137,30 +228,26 @@
 * **release:** add Contributors section and env-gated plugins ([d3c684a](https://github.com/Bedatty-Engineering/modules-hub/commit/d3c684a2fd27b4c9c54ecd21f3391b2691e3ab85)), closes [#44](https://github.com/Bedatty-Engineering/modules-hub/issues/44)
 * **release:** add Contributors section and env-gated plugins ([2f51269](https://github.com/Bedatty-Engineering/modules-hub/commit/2f5126951e28fa5fed9a55b28a57a4d2bfd93cf6)), closes [#44](https://github.com/Bedatty-Engineering/modules-hub/issues/44)
 
-### Contributors
-
-- @bedatty
-
 ## [1.1.0](https://github.com/Bedatty-Engineering/modules-hub/compare/v1.0.2...v1.1.0) (2026-04-24)
 
-### Features
+### ✨ Features
 
 * **config:** enable stg branch for validate/release pipeline ([7b74916](https://github.com/Bedatty-Engineering/modules-hub/commit/7b749164bd1bdc4282eee86b82cb6387da426fbd))
 
-### Bug Fixes
+### 🐛 Fixes
 
 * **config:** export GITHUB_REF in shell to bypass runner injection ([bf23fce](https://github.com/Bedatty-Engineering/modules-hub/commit/bf23fce242ba16cf79c180c167fc449ca98739e0))
 * **release:** dev-stg-main promotion with floating vN tag ([#30](https://github.com/Bedatty-Engineering/modules-hub/issues/30)) ([84f2a69](https://github.com/Bedatty-Engineering/modules-hub/commit/84f2a69d08c05111c7d576d926c60a0ec9fb29d0))
 
 ## [1.0.2](https://github.com/Bedatty-Engineering/modules-hub/compare/v1.0.1...v1.0.2) (2026-04-24)
 
-### Bug Fixes
+### 🐛 Fixes
 
 * **release:** override GITHUB_REF so semantic-release sees target branch ([138595d](https://github.com/Bedatty-Engineering/modules-hub/commit/138595d15a51139bc8443304ae4ad657783a1aa3))
 
 ## [1.0.1](https://github.com/Bedatty-Engineering/modules-hub/compare/v1.0.0...v1.0.1) (2026-04-23)
 
-### Bug Fixes
+### 🐛 Fixes
 
 * **config:** point validate composites to [@dev](https://github.com/dev) ([#14](https://github.com/Bedatty-Engineering/modules-hub/issues/14)) ([d0df62f](https://github.com/Bedatty-Engineering/modules-hub/commit/d0df62f92fcb6bb503e39ab52b70ba7c3905d7cb))
 * **modules:** release and license ([dc10316](https://github.com/Bedatty-Engineering/modules-hub/commit/dc1031683cc611c121036e141b907e0cedfed7a3))
@@ -175,8 +262,7 @@
 
 # 1.0.0 (2026-04-06)
 
-
-### Features
+### ✨ Features
 
 * **modules:** semantic release ([ca10a11](https://github.com/Bedatty-Engineering/modules-hub/commit/ca10a11fec6143a7cce204d758cd1d2e3d156f77))
 * **repo:** initial commit ([633ab1a](https://github.com/Bedatty-Engineering/modules-hub/commit/633ab1a4455b872c9a64ea2a59176cc5753d913b))
