@@ -60,7 +60,7 @@ jobs:
 
   merged-branch:
     needs: resolve-merged-branch
-    if: github.event_name == 'pull_request' && github.event.pull_request.merged == true
+    if: always() && needs.resolve-merged-branch.result == 'success'
     permissions:
       contents: write
       pull-requests: read
