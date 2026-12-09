@@ -30,16 +30,16 @@ test("repository routine exposes documented maintenance inputs and bot secret", 
 test("routine delegates cleanup to the public reusable workflows with least-privilege jobs", () => {
   const workflow = readYaml(".github/workflows/routine.yml");
 
-  assert.match(workflow.jobs["stale-branches"].uses, /shared-workflows-public\/\.github\/workflows\/branch-cleanup\.yml@tier-1$/);
+  assert.match(workflow.jobs["stale-branches"].uses, /shared-workflows-public\/\.github\/workflows\/branch-cleanup\.yml@[a-f0-9]{40}$/);
   assert.deepEqual(workflow.jobs["stale-branches"].permissions, {
     contents: "write",
     "pull-requests": "read",
   });
-  assert.match(workflow.jobs["stale-prs"].uses, /shared-workflows-public\/\.github\/workflows\/stale-pr\.yml@tier-1$/);
+  assert.match(workflow.jobs["stale-prs"].uses, /shared-workflows-public\/\.github\/workflows\/stale-pr\.yml@[a-f0-9]{40}$/);
   assert.equal(workflow.jobs["stale-prs"].secrets.MANAGE_TOKEN, "${{ secrets.REPOSITORY_OPERATOR }}");
-  assert.match(workflow.jobs["stale-issues"].uses, /shared-workflows-public\/\.github\/workflows\/stale-issue\.yml@tier-1$/);
+  assert.match(workflow.jobs["stale-issues"].uses, /shared-workflows-public\/\.github\/workflows\/stale-issue\.yml@[a-f0-9]{40}$/);
   assert.equal(workflow.jobs["stale-issues"].secrets.MANAGE_TOKEN, "${{ secrets.REPOSITORY_OPERATOR }}");
-  assert.match(workflow.jobs["workflow-runs"].uses, /shared-workflows-public\/\.github\/workflows\/workflow-runs-cleanup\.yml@tier-1$/);
+  assert.match(workflow.jobs["workflow-runs"].uses, /shared-workflows-public\/\.github\/workflows\/workflow-runs-cleanup\.yml@[a-f0-9]{40}$/);
   assert.doesNotMatch(JSON.stringify(workflow), /labels-sync|issue-card/);
 });
 

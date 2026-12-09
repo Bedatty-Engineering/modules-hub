@@ -88,7 +88,7 @@ jobs:
     permissions:
       contents: write
       pull-requests: read
-    uses: LerianStudio/shared-workflows-public/.github/workflows/branch-cleanup.yml@tier-1
+    uses: LerianStudio/shared-workflows-public/.github/workflows/branch-cleanup.yml@1b8fe635dab7a326509b53e69ba39eb012c469d9
     with:
       merged_branch: ${{ inputs.merged_branch }}
       protected_branches: ${{ inputs.protected_branches }}
@@ -100,7 +100,7 @@ jobs:
     permissions:
       contents: write
       pull-requests: read
-    uses: LerianStudio/shared-workflows-public/.github/workflows/branch-cleanup.yml@tier-1
+    uses: LerianStudio/shared-workflows-public/.github/workflows/branch-cleanup.yml@1b8fe635dab7a326509b53e69ba39eb012c469d9
     with:
       stale_days: ${{ inputs.branch_stale_days }}
       protected_branches: ${{ inputs.protected_branches }}
@@ -111,7 +111,7 @@ jobs:
     if: github.event_name != 'pull_request' && (github.event_name == 'schedule' || inputs.routine == 'all' || inputs.routine == 'stale-pr')
     permissions:
       pull-requests: write
-    uses: LerianStudio/shared-workflows-public/.github/workflows/stale-pr.yml@tier-1
+    uses: LerianStudio/shared-workflows-public/.github/workflows/stale-pr.yml@1b8fe635dab7a326509b53e69ba39eb012c469d9
     with:
       days_before_stale: ${{ inputs.pr_days_before_stale }}
       days_before_close: ${{ inputs.pr_days_before_close }}
@@ -125,7 +125,7 @@ jobs:
     if: github.event_name != 'pull_request' && (github.event_name == 'schedule' || inputs.routine == 'all' || inputs.routine == 'stale-issue')
     permissions:
       issues: write
-    uses: LerianStudio/shared-workflows-public/.github/workflows/stale-issue.yml@tier-1
+    uses: LerianStudio/shared-workflows-public/.github/workflows/stale-issue.yml@1b8fe635dab7a326509b53e69ba39eb012c469d9
     with:
       days_before_stale: ${{ inputs.issue_days_before_stale }}
       days_before_close: ${{ inputs.issue_days_before_close }}
@@ -139,7 +139,7 @@ jobs:
     if: github.event_name != 'pull_request' && (github.event_name == 'schedule' || inputs.routine == 'all' || inputs.routine == 'workflow-runs-cleanup')
     permissions:
       actions: write
-    uses: LerianStudio/shared-workflows-public/.github/workflows/workflow-runs-cleanup.yml@tier-1
+    uses: LerianStudio/shared-workflows-public/.github/workflows/workflow-runs-cleanup.yml@1b8fe635dab7a326509b53e69ba39eb012c469d9
     with:
       retention_days: ${{ inputs.workflow_runs_retention_days }}
       dry_run: ${{ inputs.dry_run }}
