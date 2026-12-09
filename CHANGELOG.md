@@ -1,3 +1,10 @@
+## [1.12.0](https://github.com/Bedatty-Engineering/modules-hub/compare/v1.11.0...v1.12.0) (2026-12-09)
+
+### ✨ Features
+
+* **config:** add stable changelog workflow and guard backmerge — by &#64;bedatty ([a3a7751](https://github.com/Bedatty-Engineering/modules-hub/commit/a3a775160a2416ea85c8eb3cc599bc2c166bcf4a))
+* **config:** add stable changelog workflow and guard backmerge ([#153](https://github.com/Bedatty-Engineering/modules-hub/issues/153)) — by &#64;bedatty ([41f7e24](https://github.com/Bedatty-Engineering/modules-hub/commit/41f7e2488b80e859ec9750e46b4a1fcc5b5d49fd))
+
 ## [1.11.0](https://github.com/Bedatty-Engineering/modules-hub/compare/v1.10.4...v1.11.0) (2026-12-09)
 
 ### ✨ Features
