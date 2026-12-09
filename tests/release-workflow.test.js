@@ -1,0 +1,75 @@
+import assert from "node:assert/strict";
+import { existsSync, readFileSync, readdirSync } from "node:fs";
+import path from "node:path";
+import test from "node:test";
+import { fileURLToPath } from "node:url";
+import yaml from "js-yaml";
+
+const repositoryRoot = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
+
+function readYaml(relativePath) {
+  const absolutePath = path.join(repositoryRoot, relativePath);
+  return yaml.load(readFileSync(absolutePath, "utf8"), { filename: relativePath });
+}
+
+function actionFiles(directory) {
+  return readdirSync(directory, { withFileTypes: true }).flatMap((entry) => {
+    const entryPath = path.join(directory, entry.name);
+    if (entry.isDirectory()) return actionFiles(entryPath);
+    return entry.name === "action.yml" ? [entryPath] : [];
+  });
+}
+
+test("Go release workflow has a typed, documented reusable contract", () => {
+  const workflow = readYaml(".github/workflows/go-release.yml");
+  const contract = workflow.on.workflow_call;
+
+  assert.match(workflow.name, /\[Reusable\]$/);
+  assert.equal(contract.inputs.initial_version.default, "0.0.0");
+  assert.equal(contract.inputs.go_version_file.default, "go.mod");
+  assert.equal(contract.inputs.dry_run.type, "boolean");
+  assert.equal(contract.inputs.dry_run.default, false);
+  assert.equal(contract.secrets.repository_operator.required, true);
+  assert.ok(contract.outputs.new_tag.value.includes("jobs.tag.outputs.new_tag"));
+  assert.ok(existsSync(path.join(repositoryRoot, "docs/go-release.md")));
+});
+
+test("Go release creates a tag before conditionally publishing its binaries", () => {
+  const workflow = readYaml(".github/workflows/go-release.yml");
+  const tag = workflow.jobs.tag;
+  const publish = workflow.jobs.publish;
+
+  assert.match(tag.uses, /go-binary-tag\.yml@tier-1$/);
+  assert.equal(tag.secrets.repository_operator, "${{ secrets.repository_operator }}");
+  assert.equal(publish.needs, "tag");
+  assert.equal(publish.if, "needs.tag.outputs.has_release == 'true'");
+  assert.match(publish.uses, /go-binary-release\.yml@tier-1$/);
+  assert.equal(publish.with.release_tag, "${{ needs.tag.outputs.new_tag }}");
+  assert.equal(publish.secrets.repository_operator, "${{ secrets.repository_operator }}");
+});
+
+test("binary publisher keeps the old default and can build the calculated tag", () => {
+  const workflow = readYaml(".github/workflows/go-binary-release.yml");
+  const contract = workflow.on.workflow_call;
+  const checkout = workflow.jobs.release.steps.find((step) => step.name === "Checkout caller repository");
+
+  assert.equal(contract.inputs.release_tag.default, "");
+  assert.match(checkout.with.ref, /inputs\.release_tag/);
+  assert.match(checkout.with.ref, /inputs\.dry_run/);
+});
+
+test("every composite has metadata, steps, and its companion README", async (t) => {
+  const files = actionFiles(path.join(repositoryRoot, "composite"));
+  assert.ok(files.length > 0, "expected composite action.yml files");
+
+  for (const absolutePath of files) {
+    const relativePath = path.relative(repositoryRoot, absolutePath);
+    await t.test(relativePath, () => {
+      const action = yaml.load(readFileSync(absolutePath, "utf8"), { filename: relativePath });
+      assert.match(action.name, /\[composite\]$/);
+      assert.equal(action.runs.using, "composite");
+      assert.ok(Array.isArray(action.runs.steps) && action.runs.steps.length > 0);
+      assert.ok(existsSync(path.join(path.dirname(absolutePath), "README.md")));
+    });
+  }
+});
