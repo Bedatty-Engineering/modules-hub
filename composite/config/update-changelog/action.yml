@@ -1,0 +1,139 @@
+name: Update changelog [composite]
+description: Add a published stable release to the top of CHANGELOG.md idempotently.
+
+inputs:
+  release_tag:
+    description: Published release tag
+    required: true
+  release_url:
+    description: Link to the published release
+    required: true
+  release_date:
+    description: Release publication timestamp or date
+    required: true
+  release_body:
+    description: Published release notes in Markdown
+    required: false
+    default: ""
+
+outputs:
+  changed:
+    description: Whether CHANGELOG.md was updated
+    value: ${{ steps.generate.outputs.changed }}
+
+runs:
+  using: composite
+  steps:
+    - name: Add release entry
+      id: generate
+      shell: bash
+      env:
+        RELEASE_TAG: ${{ inputs.release_tag }}
+        RELEASE_URL: ${{ inputs.release_url }}
+        RELEASE_DATE: ${{ inputs.release_date }}
+        RELEASE_BODY: ${{ inputs.release_body }}
+      run: |
+        set -euo pipefail
+        python3 - <<'PY'
+        import os
+        import re
+        from pathlib import Path
+
+        tag = os.environ["RELEASE_TAG"].strip()
+        url = os.environ["RELEASE_URL"].strip()
+        published = os.environ["RELEASE_DATE"].strip()
+        body = os.environ.get("RELEASE_BODY", "").strip()
+
+        if not re.fullmatch(r"v?\d+\.\d+\.\d+(?:[-+][0-9A-Za-z.-]+)?", tag):
+            raise SystemExit(f"Invalid stable release tag: {tag!r}")
+        if not url.startswith("https://"):
+            raise SystemExit("Release URL must use HTTPS")
+
+        date_match = re.match(r"\d{4}-\d{2}-\d{2}", published)
+        if not date_match:
+            raise SystemExit(f"Invalid release date: {published!r}")
+        release_date = date_match.group(0)
+
+        path = Path("CHANGELOG.md")
+        content = path.read_text() if path.exists() else "# Changelog\n\n"
+        heading = f"## [{tag}]"
+        if re.search(rf"^## \[{re.escape(tag)}\](?:\(|\s)", content, re.MULTILINE):
+            print(f"Release {tag} is already in CHANGELOG.md")
+            with open(os.environ["GITHUB_OUTPUT"], "a", encoding="utf-8") as output:
+                output.write("changed=false\n")
+            raise SystemExit(0)
+
+        lines = body.splitlines()
+        while lines and (not lines[0].strip() or re.match(r"^#{1,3}\s+what(?:'|’)s changed\s*$", lines[0], re.I)):
+            lines.pop(0)
+        compare_url = ""
+        retained = []
+        groups = {}
+        categories = {
+            "feat": "✨ Features",
+            "fix": "🐛 Fixes",
+            "perf": "⚡ Performance",
+            "docs": "📚 Documentation",
+        }
+        conventional = re.compile(
+            r"^\s*[*-]\s+(feat|fix|perf|docs|chore|ci|build|refactor|test|style|revert)"
+            r"(?:\(([^)]+)\))?!?:\s+(.+?)"
+            r"(?:\s+by @([A-Za-z0-9-]+) in (https://\S+))?\s*$"
+        )
+        in_contributors = False
+        for line in lines:
+            if re.match(r"^#{1,3}\s+new contributors\s*$", line.strip(), re.I):
+                in_contributors = True
+                continue
+            if in_contributors:
+                if line.lstrip().startswith("#"):
+                    in_contributors = False
+                else:
+                    continue
+            compare = re.match(r"^\*\*Full Changelog\*\*:\s*(https://\S+)\s*$", line.strip(), re.I)
+            if compare:
+                compare_url = compare.group(1)
+                continue
+            item = conventional.match(line)
+            if item:
+                kind, scope, subject, author, pull_url = item.groups()
+                category = categories.get(kind, "🧹 Maintenance")
+                if scope:
+                    rendered = f"* **{scope}:** {subject}"
+                else:
+                    rendered = f"* {subject}"
+                pull_number = re.search(r"/pull/(\d+)$", pull_url or "")
+                if author:
+                    credit = f"by @{author}"
+                    if pull_number:
+                        credit += f" ([#{pull_number.group(1)}]({pull_url}))"
+                    rendered += f" — {credit}"
+                elif pull_number:
+                    rendered += f" ([#{pull_number.group(1)}]({pull_url}))"
+                groups.setdefault(category, []).append(rendered)
+                continue
+            retained.append(line.rstrip())
+        if groups:
+            sections = [f"### {category}\n\n" + "\n".join(items) for category, items in groups.items()]
+            if retained and "\n".join(retained).strip():
+                sections.append("\n".join(retained).strip())
+            notes = "\n\n".join(sections).strip()
+        else:
+            notes = "\n".join(retained).strip()
+        if not notes:
+            notes = "Release notes were not provided."
+
+        entry = f"## [{tag}]({url}) ({release_date})\n\n{notes}"
+        if compare_url:
+            entry += f"\n\n**Compare:** [Changes since the previous release]({compare_url})"
+
+        if not content.startswith("# Changelog"):
+            content = "# Changelog\n\n" + content.lstrip()
+        prefix = "# Changelog\n\n"
+        rest = content[len(prefix):] if content.startswith(prefix) else content
+        content = prefix + entry + ("\n\n" + rest.lstrip() if rest.strip() else "") + "\n"
+        path.write_text(content)
+        with open(os.environ["GITHUB_OUTPUT"], "a", encoding="utf-8") as output:
+            output.write("changed=true\n")
+        print(f"Added release {tag} to CHANGELOG.md")
+        PY

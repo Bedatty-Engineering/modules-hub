@@ -1,3 +1,17 @@
+## [1.12.1](https://github.com/Bedatty-Engineering/modules-hub/compare/v1.12.0...v1.12.1) (2026-12-09)
+
+### 🐛 Fixes
+
+* **config:** allow changelog workflow tier promotion — by &#64;bedatty ([abb3fb9](https://github.com/Bedatty-Engineering/modules-hub/commit/abb3fb9e0d1b6df44639767ad469bc954d5e3026))
+* **config:** allow changelog workflow tier promotion ([#154](https://github.com/Bedatty-Engineering/modules-hub/issues/154)) — by &#64;bedatty ([ef57b60](https://github.com/Bedatty-Engineering/modules-hub/commit/ef57b6035c94d5cc0ca162abca3d07a824838c9d))
+
+## [1.12.0](https://github.com/Bedatty-Engineering/modules-hub/compare/v1.11.0...v1.12.0) (2026-12-09)
+
+### ✨ Features
+
+* **config:** add stable changelog workflow and guard backmerge — by &#64;bedatty ([a3a7751](https://github.com/Bedatty-Engineering/modules-hub/commit/a3a775160a2416ea85c8eb3cc599bc2c166bcf4a))
+* **config:** add stable changelog workflow and guard backmerge ([#153](https://github.com/Bedatty-Engineering/modules-hub/issues/153)) — by &#64;bedatty ([41f7e24](https://github.com/Bedatty-Engineering/modules-hub/commit/41f7e2488b80e859ec9750e46b4a1fcc5b5d49fd))
+
 ## [1.11.0](https://github.com/Bedatty-Engineering/modules-hub/compare/v1.10.4...v1.11.0) (2026-12-09)
 
 ### ✨ Features
