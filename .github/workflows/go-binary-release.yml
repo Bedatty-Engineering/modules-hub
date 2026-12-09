@@ -13,6 +13,11 @@ on:
         required: false
         type: string
         default: v2.20.4
+      release_tag:
+        description: Tag to build and publish; defaults to the caller's current commit
+        required: false
+        type: string
+        default: ""
       dry_run:
         description: Build snapshot archives without publishing a release
         required: false
@@ -38,6 +43,7 @@ jobs:
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           fetch-depth: 0
+          ref: ${{ inputs.dry_run && github.sha || inputs.release_tag || github.sha }}
           persist-credentials: false
 
       - name: Set up Go

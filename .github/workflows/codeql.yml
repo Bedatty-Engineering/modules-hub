@@ -25,7 +25,8 @@ on:
       filter_first_party_unpinned_tags:
         description: >
           Suppress actions/unpinned-tag findings for first-party modules-hub
-          composite actions pinned to floating major tags.
+          composites pinned to floating major tags and internal workflows
+          pinned to this repository's tier branches.
         type: boolean
         required: false
         default: true
@@ -72,7 +73,7 @@ jobs:
           output: codeql-results
           upload: never
 
-      - name: Strip first-party unpinned-tag findings
+      - name: Strip approved first-party floating-ref findings
         if: >-
           matrix.language == 'actions'
           && inputs.filter_first_party_unpinned_tags != false

@@ -1,0 +1,66 @@
+name: Go Release [Reusable]
+
+on:
+  workflow_call:
+    inputs:
+      initial_version:
+        description: Semantic version baseline before the first tag
+        required: false
+        type: string
+        default: "0.0.0"
+      go_version_file:
+        description: Path to the caller's go.mod file
+        required: false
+        type: string
+        default: go.mod
+      goreleaser_version:
+        description: GoReleaser CLI version to install
+        required: false
+        type: string
+        default: v2.20.4
+      dry_run:
+        description: Calculate the tag and build a snapshot without publishing
+        required: false
+        type: boolean
+        default: false
+    secrets:
+      repository_operator:
+        description: bedatty-bot token with permission to create tags and releases
+        required: true
+    outputs:
+      new_tag:
+        description: Semantic version tag calculated for the caller's main branch
+        value: ${{ jobs.tag.outputs.new_tag }}
+      has_release:
+        description: Whether a releasable Conventional Commit was found
+        value: ${{ jobs.tag.outputs.has_release }}
+
+permissions:
+  contents: read
+
+jobs:
+  tag:
+    name: Calculate semantic version tag
+    permissions:
+      contents: read
+    uses: Bedatty-Engineering/modules-hub/.github/workflows/go-binary-tag.yml@tier-1
+    with:
+      initial_version: ${{ inputs.initial_version }}
+      dry_run: ${{ inputs.dry_run }}
+    secrets:
+      repository_operator: ${{ secrets.repository_operator }}
+
+  publish:
+    name: Build binaries and publish release
+    needs: tag
+    if: needs.tag.outputs.has_release == 'true'
+    permissions:
+      contents: write
+    uses: Bedatty-Engineering/modules-hub/.github/workflows/go-binary-release.yml@tier-1
+    with:
+      go_version_file: ${{ inputs.go_version_file }}
+      goreleaser_version: ${{ inputs.goreleaser_version }}
+      release_tag: ${{ needs.tag.outputs.new_tag }}
+      dry_run: ${{ inputs.dry_run }}
+    secrets:
+      repository_operator: ${{ secrets.repository_operator }}
