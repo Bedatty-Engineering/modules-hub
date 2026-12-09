@@ -74,9 +74,11 @@ test("self maintenance and auto-approval callers keep triggers outside reusable 
   assert.deepEqual(cleanup.on.pull_request.types, ["closed"]);
   assert.equal(Object.keys(cleanup.jobs).length, 1);
   assert.equal(cleanup.jobs.cleanup.if, "github.event.pull_request.merged == true");
-  assert.match(cleanup.jobs.cleanup.uses, /shared-workflows-public\/\.github\/workflows\/branch-cleanup\.yml@[a-f0-9]{40}$/);
-  assert.equal(cleanup.jobs.cleanup.with.merged_branch, "${{ github.event.pull_request.head.ref }}");
-  assert.equal(cleanup.jobs.cleanup.with.dry_run, false);
+  const cleanupAction = cleanup.jobs.cleanup.steps[0];
+  assert.match(cleanupAction.uses, /shared-workflows-public\/src\/config\/branch-cleanup@[a-f0-9]{40}$/);
+  assert.equal(cleanupAction.with["github-token"], "${{ github.token }}");
+  assert.equal(cleanupAction.with["merged-branch"], "${{ github.event.pull_request.head.ref }}");
+  assert.equal(cleanupAction.with["dry-run"], "false");
   assert.equal(routine.jobs.routine.with.is_schedule, "${{ github.event_name == 'schedule' }}");
   assert.ok(approval.on.workflow_run);
   assert.match(approval.jobs.approve.uses, /^\.\/\.github\/workflows\/auto-approve\.yml$/);
