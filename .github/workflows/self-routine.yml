@@ -35,6 +35,7 @@ jobs:
     with:
       routine: ${{ inputs.routine || 'all' }}
       dry_run: ${{ github.event_name == 'workflow_dispatch' && inputs.dry_run || false }}
+      is_schedule: ${{ github.event_name == 'schedule' }}
       protected_branches: "main,master,dev,stg,develop,release/*,release-candidate,hotfix/*,tier-*"
     secrets:
       REPOSITORY_OPERATOR: ${{ secrets.REPOSITORY_OPERATOR }}

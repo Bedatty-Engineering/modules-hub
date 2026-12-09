@@ -23,6 +23,7 @@ test("repository routine exposes documented maintenance inputs and bot secret", 
   assert.equal(contract.inputs.pr_days_before_stale.default, 20);
   assert.equal(contract.inputs.issue_days_before_stale.default, 30);
   assert.equal(contract.inputs.workflow_runs_retention_days.default, 45);
+  assert.equal(contract.inputs.is_schedule.default, false);
   assert.equal(contract.secrets.REPOSITORY_OPERATOR.required, false);
   assert.ok(existsSync(path.join(repositoryRoot, "docs/routine.md")));
 });
@@ -41,6 +42,9 @@ test("routine delegates cleanup to the public reusable workflows with least-priv
   assert.equal(workflow.jobs["stale-issues"].secrets.MANAGE_TOKEN, "${{ secrets.REPOSITORY_OPERATOR }}");
   assert.match(workflow.jobs["workflow-runs"].uses, /shared-workflows-public\/\.github\/workflows\/workflow-runs-cleanup\.yml@[a-f0-9]{40}$/);
   assert.doesNotMatch(JSON.stringify(workflow), /labels-sync|issue-card/);
+  assert.equal(workflow.jobs["merged-branch"].if, "inputs.merged_branch != ''");
+  assert.match(workflow.jobs["stale-branches"].if, /inputs\.merged_branch == ''/);
+  assert.doesNotMatch(JSON.stringify(workflow.jobs), /github\.event_name/);
 });
 
 test("repository auto-approval requires successful checks and an allowlisted author", () => {
@@ -68,6 +72,8 @@ test("self maintenance and auto-approval callers keep triggers outside reusable 
   assert.match(routine.jobs.routine.uses, /^\.\/\.github\/workflows\/routine\.yml$/);
   assert.match(routine.jobs["merged-branch"].uses, /^\.\/\.github\/workflows\/routine\.yml$/);
   assert.equal(routine.jobs["merged-branch"].secrets, undefined);
+  assert.equal(routine.jobs["merged-branch"].with.routine, "none");
+  assert.equal(routine.jobs.routine.with.is_schedule, "${{ github.event_name == 'schedule' }}");
   assert.ok(approval.on.workflow_run);
   assert.match(approval.jobs.approve.uses, /^\.\/\.github\/workflows\/auto-approve\.yml$/);
 });
