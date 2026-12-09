@@ -1,9 +1,10 @@
 # Go Binary Tag
 
 `go-binary-tag.yml` calculates a semantic version from Conventional Commits on
-the caller's `main` branch and creates a tag as `bedatty-bot`. The caller's
-tag-triggered release workflow then publishes the archives with
-[`go-binary-release.yml`](go-binary-release.md).
+the caller's `main` branch and creates a tag as `bedatty-bot`. This is a
+lower-level workflow. For the standard single-call pipeline, use
+[`go-release.yml`](go-release.md), which calls this tag workflow and then
+publishes the binaries with GoReleaser.
 
 The workflow creates tags for `feat` (minor), `fix`, `perf`, `refactor`, and
 `revert` (patch), and breaking changes (major). Other commit types do not
@@ -29,10 +30,10 @@ jobs:
       repository_operator: ${{ secrets.REPOSITORY_OPERATOR }}
 ```
 
-Use `dry_run: true` to calculate the next tag without creating it. When the
-workflow creates a tag, GitHub starts the separate workflow that publishes the
-release. The repository operator token is required because tags created with
-the default `GITHUB_TOKEN` do not trigger tag-push workflows.
+Use `dry_run: true` to calculate the next tag without creating it. When called
+separately, a tag created with the repository operator token starts the
+caller's tag-triggered release workflow. The unified `go-release.yml` calls the
+publisher directly and does not depend on a tag-push event.
 
 ## Inputs
 
