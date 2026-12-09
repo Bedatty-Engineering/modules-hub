@@ -4,7 +4,7 @@ on:
   workflow_call:
     inputs:
       routine:
-        description: Routine to run (all, branch-cleanup-stale, stale-pr, stale-issue, workflow-runs-cleanup)
+        description: Routine to run (all, branch-cleanup-stale, stale-pr, stale-issue, labels-sync, workflow-runs-cleanup)
         required: false
         type: string
         default: all
@@ -78,6 +78,11 @@ on:
         required: false
         type: number
         default: 45
+      labels_sync_skip_delete:
+        description: Preserve labels absent from the labels configuration file
+        required: false
+        type: boolean
+        default: true
     secrets:
       REPOSITORY_OPERATOR:
         description: Optional bedatty-bot token for stale PR and issue labels/comments
@@ -138,6 +143,22 @@ jobs:
       dry_run: ${{ inputs.dry_run }}
     secrets:
       MANAGE_TOKEN: ${{ secrets.REPOSITORY_OPERATOR }}
+
+  labels-sync:
+    name: Sync repository labels
+    if: inputs.merged_branch == '' && (inputs.routine == 'all' || inputs.routine == 'labels-sync')
+    permissions:
+      contents: read
+      issues: write
+    runs-on: ${{ vars.GENERAL_RUNNERS || vars.FALLBACK_RUNNERS || 'ubuntu-latest' }}
+    steps:
+      - name: Sync labels from repository configuration
+        uses: LerianStudio/shared-workflows-public/src/config/labels-sync@1b8fe635dab7a326509b53e69ba39eb012c469d9
+        with:
+          github-token: ${{ secrets.REPOSITORY_OPERATOR || github.token }}
+          config: .github/labels.yml
+          dry-run: ${{ inputs.dry_run }}
+          skip-delete: ${{ inputs.labels_sync_skip_delete }}
 
   workflow-runs:
     name: Delete old workflow runs
