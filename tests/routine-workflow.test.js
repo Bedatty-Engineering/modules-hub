@@ -57,22 +57,41 @@ test("routine delegates cleanup to the public reusable workflows with least-priv
 test("backmerge uses the public composite and authenticates as bedatty-bot", () => {
   const workflow = readYaml(".github/workflows/backmerge.yml");
   const contract = workflow.on.workflow_call;
-  const sync = workflow.jobs.backmerge.steps.find((step) => step.name === "Backmerge branches");
+  const flow = workflow.jobs.backmerge.steps.find((step) => step.name === "Check supported branch flow");
+  const sync = workflow.jobs.backmerge.steps.find((step) => step.name === "Backmerge main into dev");
 
-  assert.equal(contract.inputs.source_branch.required, true);
-  assert.equal(contract.inputs.target_branch.required, true);
-  assert.equal(contract.inputs.mode.default, "direct-with-pr-fallback");
+  assert.equal(contract.inputs, undefined);
   assert.equal(contract.secrets.REPOSITORY_OPERATOR.required, true);
+  assert.match(flow.run, /No dev branch; skipping backmerge/);
   assert.match(sync.uses, /shared-workflows-public\/src\/config\/backmerge-sync@[a-f0-9]{40}$/);
   assert.equal(sync.with["github-token"], "${{ secrets.REPOSITORY_OPERATOR }}");
+  assert.equal(sync.with["source-branch"], "main");
+  assert.equal(sync.with["target-branch"], "dev");
   assert.equal(sync.with["git-user-name"], "bedatty-bot");
-  assert.equal(workflow.jobs.backmerge.steps[1].with.token, "${{ secrets.REPOSITORY_OPERATOR }}");
+  assert.equal(workflow.jobs.backmerge.steps[2].with.token, "${{ secrets.REPOSITORY_OPERATOR }}");
   assert.ok(existsSync(path.join(repositoryRoot, "docs/backmerge.md")));
 
   const release = readYaml(".github/workflows/self-release.yml");
-  assert.equal(release.jobs["backmerge-stable-to-dev"].with.source_branch, "main");
-  assert.equal(release.jobs["backmerge-stable-to-dev"].with.target_branch, "dev");
+  assert.equal(release.jobs["backmerge-stable-to-dev"].with, undefined);
   assert.match(release.jobs["backmerge-stable-to-dev"].if, /new_release_published == 'true'/);
+});
+
+test("stable release changelog workflow requires the bot and commits idempotently", () => {
+  const workflow = readYaml(".github/workflows/update-changelog.yml");
+  const contract = workflow.on.workflow_call;
+  const action = readYaml("composite/config/update-changelog/action.yml");
+
+  assert.equal(contract.inputs.release_tag.required, true);
+  assert.equal(contract.inputs.release_url.required, true);
+  assert.equal(contract.inputs.release_body.required, false);
+  assert.equal(contract.secrets.REPOSITORY_OPERATOR.required, true);
+  assert.match(workflow.jobs.update.steps[0].uses, /^actions\/checkout@/);
+  assert.match(workflow.jobs.update.steps.find((step) => step.name === "Generate changelog entry").uses, /modules-hub\/composite\/config\/update-changelog@tier-1$/);
+  assert.equal(action.outputs.changed.value, "${{ steps.generate.outputs.changed }}");
+  assert.match(action.runs.steps[0].run, /already in CHANGELOG\.md/);
+  assert.match(action.runs.steps[0].run, /✨ Features/);
+  assert.match(action.runs.steps[0].run, /new contributors/);
+  assert.ok(existsSync(path.join(repositoryRoot, "composite/config/update-changelog/README.md")));
 });
 
 test("repository auto-approval requires successful checks and an allowlisted author", () => {

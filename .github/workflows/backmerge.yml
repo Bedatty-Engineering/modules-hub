@@ -2,25 +2,6 @@ name: Branch Backmerge [Reusable]
 
 on:
   workflow_call:
-    inputs:
-      source_branch:
-        description: Branch to merge from
-        required: true
-        type: string
-      target_branch:
-        description: Branch to merge into
-        required: true
-        type: string
-      mode:
-        description: direct, pr, or direct-with-pr-fallback
-        required: false
-        type: string
-        default: direct-with-pr-fallback
-      pr_labels:
-        description: Comma-separated existing labels for a fallback PR
-        required: false
-        type: string
-        default: ""
     secrets:
       REPOSITORY_OPERATOR:
         description: bedatty-bot token with contents and pull request write access
@@ -39,11 +20,11 @@ permissions:
 
 jobs:
   backmerge:
-    name: Sync ${{ inputs.source_branch }} into ${{ inputs.target_branch }}
+    name: Sync main into dev when the dev branch exists
     runs-on: ${{ vars.GENERAL_RUNNERS || vars.FALLBACK_RUNNERS || 'ubuntu-latest' }}
     timeout-minutes: 15
     concurrency:
-      group: backmerge-${{ github.repository }}-${{ inputs.source_branch }}-${{ inputs.target_branch }}
+      group: backmerge-${{ github.repository }}-main-to-dev
       cancel-in-progress: false
     outputs:
       action: ${{ steps.sync.outputs.action }}
@@ -67,23 +48,45 @@ jobs:
             exit 1
           fi
 
-      - name: Checkout source branch
+      - name: Check supported branch flow
+        id: branch-flow
+        env:
+          GH_TOKEN: ${{ secrets.REPOSITORY_OPERATOR }}
+          GH_REPO: ${{ github.repository }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          branches="$(gh api --paginate "repos/$GH_REPO/branches?per_page=100" --jq '.[].name')"
+          if ! grep -Fxq "main" <<<"$branches"; then
+            echo "::error::The supported backmerge flow requires a main branch."
+            exit 1
+          fi
+          if ! grep -Fxq "dev" <<<"$branches"; then
+            echo "enabled=false" >> "$GITHUB_OUTPUT"
+            echo "::notice::No dev branch; skipping backmerge. Supported flow is main → dev."
+            exit 0
+          fi
+          echo "enabled=true" >> "$GITHUB_OUTPUT"
+
+      - name: Check out main
+        if: steps.branch-flow.outputs.enabled == 'true'
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
-          ref: ${{ inputs.source_branch }}
+          ref: main
           fetch-depth: 0
           token: ${{ secrets.REPOSITORY_OPERATOR }}
           persist-credentials: true
 
-      - name: Backmerge branches
+      - name: Backmerge main into dev
         id: sync
+        if: steps.branch-flow.outputs.enabled == 'true'
         uses: LerianStudio/shared-workflows-public/src/config/backmerge-sync@1b8fe635dab7a326509b53e69ba39eb012c469d9
         with:
           github-token: ${{ secrets.REPOSITORY_OPERATOR }}
-          source-branch: ${{ inputs.source_branch }}
-          target-branch: ${{ inputs.target_branch }}
-          mode: ${{ inputs.mode }}
+          source-branch: main
+          target-branch: dev
+          mode: direct-with-pr-fallback
           pr-title: "chore(backmerge): sync ${source} into ${target}"
-          pr-labels: ${{ inputs.pr_labels }}
+          pr-labels: backmerge
           git-user-name: bedatty-bot
           git-user-email: 273480746+bedatty-bot@users.noreply.github.com

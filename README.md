@@ -15,6 +15,7 @@ Shared **GitHub Actions**: reusable workflows under `.github/workflows/` and com
 | Go binary release pipeline | [`go-release.yml`](.github/workflows/go-release.yml) ([caller guide](docs/go-release.md)) |
 | Repository maintenance | [`routine.yml`](.github/workflows/routine.yml) ([caller guide](docs/routine.md)) |
 | Branch backmerge | [`backmerge.yml`](.github/workflows/backmerge.yml) ([caller guide](docs/backmerge.md)) |
+| Stable release changelog | [`update-changelog.yml`](.github/workflows/update-changelog.yml) ([caller guide](docs/update-changelog.md)) |
 | PR auto-approval | [`auto-approve.yml`](.github/workflows/auto-approve.yml) ([caller guide](docs/auto-approve.md)) |
 | Workflow tier promotion | [`tier-promotion.yml`](.github/workflows/tier-promotion.yml) ([tier guide](docs/tiers.md)) |
 | Composite actions | `composite/**/action.yml` (each folder usually has a `README.md`) |
