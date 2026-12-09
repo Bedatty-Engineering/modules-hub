@@ -62,6 +62,7 @@ jobs:
     with:
       routine: ${{ inputs.routine || 'all' }}
       dry_run: ${{ github.event_name == 'workflow_dispatch' && inputs.dry_run || false }}
+      is_schedule: ${{ github.event_name == 'schedule' }}
       protected_branches: "main,master,dev,stg,develop,release/*,release-candidate,hotfix/*,tier-*"
     secrets:
       REPOSITORY_OPERATOR: ${{ secrets.REPOSITORY_OPERATOR }}
@@ -89,6 +90,7 @@ workflows.
 |---|---|---|---|
 | `routine` | string | `all` | Selects all routines or one maintenance group. |
 | `dry_run` | boolean | `true` | Previews changes without applying them. Schedules should pass `false`. |
+| `is_schedule` | boolean | `false` | Selects the higher API operation limit for scheduled callers. |
 | `merged_branch` | string | empty | Deletes a merged PR's source branch when supplied by a trusted caller. |
 | `branch_stale_days` | number | `20` | Branch inactivity window. |
 | `protected_branches` | string | `main,master,dev,stg,develop,release/*,release-candidate,hotfix/*,tier-*` | Branch patterns excluded from cleanup. |

@@ -13,6 +13,11 @@ on:
         required: false
         type: boolean
         default: true
+      is_schedule:
+        description: Use scheduled cleanup limits when invoked by a schedule caller
+        required: false
+        type: boolean
+        default: false
       merged_branch:
         description: Branch to delete after a merged pull request
         required: false
@@ -84,7 +89,7 @@ permissions:
 jobs:
   merged-branch:
     name: Delete merged branch
-    if: github.event_name == 'pull_request' && github.event.pull_request.merged == true && inputs.merged_branch != ''
+    if: inputs.merged_branch != ''
     permissions:
       contents: write
       pull-requests: read
@@ -96,7 +101,7 @@ jobs:
 
   stale-branches:
     name: Clean stale branches
-    if: github.event_name != 'pull_request' && (inputs.routine == 'all' || inputs.routine == 'branch-cleanup-stale')
+    if: inputs.merged_branch == '' && (inputs.routine == 'all' || inputs.routine == 'branch-cleanup-stale')
     permissions:
       contents: write
       pull-requests: read
@@ -108,35 +113,35 @@ jobs:
 
   stale-prs:
     name: Flag and close stale PRs
-    if: github.event_name != 'pull_request' && (github.event_name == 'schedule' || inputs.routine == 'all' || inputs.routine == 'stale-pr')
+    if: inputs.merged_branch == '' && (inputs.routine == 'all' || inputs.routine == 'stale-pr')
     permissions:
       pull-requests: write
     uses: LerianStudio/shared-workflows-public/.github/workflows/stale-pr.yml@1b8fe635dab7a326509b53e69ba39eb012c469d9
     with:
       days_before_stale: ${{ inputs.pr_days_before_stale }}
       days_before_close: ${{ inputs.pr_days_before_close }}
-      operations_per_run: ${{ github.event_name == 'schedule' && inputs.pr_operations_per_run_schedule || inputs.pr_operations_per_run }}
+      operations_per_run: ${{ inputs.is_schedule && inputs.pr_operations_per_run_schedule || inputs.pr_operations_per_run }}
       dry_run: ${{ inputs.dry_run }}
     secrets:
       MANAGE_TOKEN: ${{ secrets.REPOSITORY_OPERATOR }}
 
   stale-issues:
     name: Flag and close stale issues
-    if: github.event_name != 'pull_request' && (github.event_name == 'schedule' || inputs.routine == 'all' || inputs.routine == 'stale-issue')
+    if: inputs.merged_branch == '' && (inputs.routine == 'all' || inputs.routine == 'stale-issue')
     permissions:
       issues: write
     uses: LerianStudio/shared-workflows-public/.github/workflows/stale-issue.yml@1b8fe635dab7a326509b53e69ba39eb012c469d9
     with:
       days_before_stale: ${{ inputs.issue_days_before_stale }}
       days_before_close: ${{ inputs.issue_days_before_close }}
-      operations_per_run: ${{ github.event_name == 'schedule' && inputs.issue_operations_per_run_schedule || inputs.issue_operations_per_run }}
+      operations_per_run: ${{ inputs.is_schedule && inputs.issue_operations_per_run_schedule || inputs.issue_operations_per_run }}
       dry_run: ${{ inputs.dry_run }}
     secrets:
       MANAGE_TOKEN: ${{ secrets.REPOSITORY_OPERATOR }}
 
   workflow-runs:
     name: Delete old workflow runs
-    if: github.event_name != 'pull_request' && (github.event_name == 'schedule' || inputs.routine == 'all' || inputs.routine == 'workflow-runs-cleanup')
+    if: inputs.merged_branch == '' && (inputs.routine == 'all' || inputs.routine == 'workflow-runs-cleanup')
     permissions:
       actions: write
     uses: LerianStudio/shared-workflows-public/.github/workflows/workflow-runs-cleanup.yml@1b8fe635dab7a326509b53e69ba39eb012c469d9
