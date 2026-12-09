@@ -17,7 +17,7 @@ GitHub Release but do not update `CHANGELOG.md` and do not push a release
 commit back to the repository — only the stable branch maintains the
 changelog.
 
-Stable release notes include a linked GitHub username on each change bullet.
+Stable release notes credit each change with `by @username` beside the change.
 The release generator uses the associated pull request author, with the commit
 author as a fallback.
 

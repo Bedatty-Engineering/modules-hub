@@ -1,0 +1,105 @@
+name: Go Binary Tag [Reusable]
+
+on:
+  workflow_call:
+    inputs:
+      initial_version:
+        description: Semantic version baseline before the first tag
+        required: false
+        type: string
+        default: "0.0.0"
+      dry_run:
+        description: Calculate the next tag without creating it
+        required: false
+        type: boolean
+        default: false
+    secrets:
+      repository_operator:
+        description: bedatty-bot token with permission to create repository tags
+        required: true
+    outputs:
+      new_tag:
+        description: Calculated semantic version tag, when a release is due
+        value: ${{ jobs.tag.outputs.new_tag }}
+      has_release:
+        description: Whether the current commit requires a release
+        value: ${{ jobs.tag.outputs.has_release }}
+
+permissions:
+  contents: read
+
+jobs:
+  tag:
+    name: Calculate and create semantic version tag
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    concurrency:
+      group: go-binary-tag-${{ github.repository }}-main
+      cancel-in-progress: false
+    outputs:
+      new_tag: ${{ steps.release-status.outputs.new_tag }}
+      has_release: ${{ steps.release-status.outputs.has_release }}
+    steps:
+      - name: Verify release branch
+        env:
+          REF_NAME: ${{ github.ref_name }}
+          REF_TYPE: ${{ github.ref_type }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          if [[ "$REF_TYPE" != "branch" || "$REF_NAME" != "main" ]]; then
+            echo "::error::Go binary tags can only be created from the main branch."
+            exit 1
+          fi
+
+      - name: Verify release bot credentials
+        env:
+          GH_TOKEN: ${{ secrets.repository_operator }}
+          GH_REPO: ${{ github.repository }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          login="$(gh api user --jq '.login')"
+          if [[ "$login" != "bedatty-bot" ]]; then
+            echo "::error::REPOSITORY_OPERATOR must authenticate as bedatty-bot (got $login)."
+            exit 1
+          fi
+          can_push="$(gh api "repos/$GH_REPO" --jq '.permissions.push // false')"
+          if [[ "$can_push" != "true" ]]; then
+            echo "::error::bedatty-bot needs repository push permission to create release tags."
+            exit 1
+          fi
+
+      - name: Checkout caller repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+
+      - name: Bump and create tag
+        id: tag-version
+        uses: mathieudutour/github-tag-action@af99e60ce8132224b8e6ebab5023449fe256ed46 # v7
+        with:
+          github_token: ${{ secrets.repository_operator }}
+          initial_version: ${{ inputs.initial_version }}
+          release_branches: "^main$"
+          custom_release_rules: "feat:minor,fix:patch,perf:patch,refactor:patch,revert:patch"
+          default_bump: false
+          dry_run: ${{ inputs.dry_run }}
+
+      - name: Report release status
+        id: release-status
+        env:
+          NEW_TAG: ${{ steps.tag-version.outputs.new_tag }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          if [[ -n "$NEW_TAG" && "$NEW_TAG" != "undefined" ]]; then
+            echo "has_release=true" >> "$GITHUB_OUTPUT"
+            echo "new_tag=$NEW_TAG" >> "$GITHUB_OUTPUT"
+            echo "Release tag: $NEW_TAG"
+          else
+            echo "has_release=false" >> "$GITHUB_OUTPUT"
+            echo "new_tag=" >> "$GITHUB_OUTPUT"
+            echo "No releasable Conventional Commit found."
+          fi
