@@ -1,0 +1,49 @@
+name: Repository Routines
+
+on:
+  schedule:
+    - cron: "0 3 * * 1"
+  pull_request:
+    types: [closed]
+  workflow_dispatch:
+    inputs:
+      routine:
+        description: Routine to run
+        type: choice
+        options:
+          - all
+          - branch-cleanup-stale
+          - stale-pr
+          - stale-issue
+          - workflow-runs-cleanup
+        default: all
+      dry_run:
+        description: Preview changes without applying them
+        type: boolean
+        default: true
+
+permissions:
+  contents: write
+  pull-requests: write
+  issues: write
+  actions: write
+
+jobs:
+  routine:
+    if: github.event_name != 'pull_request'
+    uses: ./.github/workflows/routine.yml
+    with:
+      routine: ${{ inputs.routine || 'all' }}
+      dry_run: ${{ github.event_name == 'workflow_dispatch' && inputs.dry_run || false }}
+      protected_branches: "main,master,dev,stg,develop,release/*,release-candidate,hotfix/*,tier-*"
+    secrets:
+      REPOSITORY_OPERATOR: ${{ secrets.REPOSITORY_OPERATOR }}
+
+  merged-branch:
+    if: github.event_name == 'pull_request' && github.event.pull_request.merged == true
+    uses: ./.github/workflows/routine.yml
+    with:
+      routine: none
+      dry_run: false
+      merged_branch: ${{ github.head_ref }}
+      protected_branches: "main,master,dev,stg,develop,release/*,release-candidate,hotfix/*,tier-*"
