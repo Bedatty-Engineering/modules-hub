@@ -82,19 +82,23 @@ permissions:
 jobs:
   cleanup:
     if: github.event.pull_request.merged == true
-    uses: LerianStudio/shared-workflows-public/.github/workflows/branch-cleanup.yml@<pinned-sha>
-    with:
-      merged_branch: ${{ github.event.pull_request.head.ref }}
-      dry_run: false
-      protected_branches: "main,master,dev,stg,develop,release/*,release-candidate,hotfix/*,tier-*"
+    runs-on: ${{ vars.GENERAL_RUNNERS || vars.FALLBACK_RUNNERS || 'ubuntu-latest' }}
+    steps:
+      - name: Delete merged branch
+        uses: LerianStudio/shared-workflows-public/src/config/branch-cleanup@<pinned-sha>
+        with:
+          github-token: ${{ github.token }}
+          merged-branch: ${{ github.event.pull_request.head.ref }}
+          dry-run: "false"
+          protected-branches: "main,master,dev,stg,develop,release/*,release-candidate,hotfix/*,tier-*"
 ```
 
 `REPOSITORY_OPERATOR` must authenticate as `bedatty-bot` and have write access
 to the caller repository. The scheduled routine passes it only to the stale
 PR and issue jobs so labels and comments use the bot identity. Merged-branch
-cleanup runs in a separate job without the bot secret. Branch and workflow-run
-cleanup use the scoped `GITHUB_TOKEN` permissions required by the upstream
-workflows.
+cleanup runs in a separate job without the bot secret and calls the shared
+branch-cleanup composite. Branch and workflow-run cleanup use the scoped
+`GITHUB_TOKEN` permissions required by the upstream workflows.
 
 ## Inputs
 
