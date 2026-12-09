@@ -1,3 +1,14 @@
+## [1.10.0](https://github.com/Bedatty-Engineering/modules-hub/compare/v1.9.0...v1.10.0) (2026-12-09)
+
+### ✨ Features
+
+* **config:** add repository maintenance and approval workflows ([#143](https://github.com/Bedatty-Engineering/modules-hub/issues/143)) — by &#64;bedatty ([4d474c6](https://github.com/Bedatty-Engineering/modules-hub/commit/4d474c64d0e52b43cbd6617b8b6dc73783970556))
+* **config:** add repository routines and reusable auto-approval — by &#64;bedatty ([327213a](https://github.com/Bedatty-Engineering/modules-hub/commit/327213a5199f3fe2f3954caed5f24fefeae81303))
+
+### 🐛 Fixes
+
+* **config:** pin shared routine workflows — by &#64;bedatty ([d2f987c](https://github.com/Bedatty-Engineering/modules-hub/commit/d2f987c9e9f1b98acaf5e1a586e67eb0d77e1c68))
+
 ## [1.9.0](https://github.com/Bedatty-Engineering/modules-hub/compare/v1.8.0...v1.9.0) (2026-12-09)
 
 ### ✨ Features
