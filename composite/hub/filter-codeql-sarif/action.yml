@@ -14,7 +14,7 @@ inputs:
   message-pattern:
     description: Regex pattern for findings to suppress.
     required: false
-    default: Bedatty-Engineering/modules-hub/composite/
+    default: "Bedatty-Engineering/modules-hub/(composite/|\\.github/workflows/[^']+' with ref 'tier-[012]')"
 
 runs:
   using: composite

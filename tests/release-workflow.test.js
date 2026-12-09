@@ -58,6 +58,25 @@ test("binary publisher keeps the old default and can build the calculated tag", 
   assert.match(checkout.with.ref, /inputs\.dry_run/);
 });
 
+test("CodeQL filter suppresses only approved first-party floating refs", () => {
+  const action = readYaml("composite/hub/filter-codeql-sarif/action.yml");
+  const pattern = new RegExp(action.inputs["message-pattern"].default);
+
+  assert.match(
+    "uses reusable workflow 'Bedatty-Engineering/modules-hub/.github/workflows/go-binary-tag.yml' with ref 'tier-1', not a pinned commit hash",
+    pattern,
+  );
+  assert.match("Bedatty-Engineering/modules-hub/composite/hub/action@v1", pattern);
+  assert.doesNotMatch(
+    "uses reusable workflow 'Bedatty-Engineering/modules-hub/.github/workflows/go-binary-tag.yml' with ref 'main', not a pinned commit hash",
+    pattern,
+  );
+  assert.doesNotMatch(
+    "uses action 'actions/checkout' with ref 'v4', not a pinned commit hash",
+    pattern,
+  );
+});
+
 test("every composite has metadata, steps, and its companion README", async (t) => {
   const files = actionFiles(path.join(repositoryRoot, "composite"));
   assert.ok(files.length > 0, "expected composite action.yml files");
