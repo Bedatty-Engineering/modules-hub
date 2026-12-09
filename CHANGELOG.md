@@ -1,3 +1,21 @@
+## [1.8.0](https://github.com/Bedatty-Engineering/modules-hub/compare/v1.7.0...v1.8.0) (2026-12-09)
+
+### ✨ Features
+
+* **release:** automate Go binary version tags — by &#64;bedatty ([c3747c0](https://github.com/Bedatty-Engineering/modules-hub/commit/c3747c0c5b9c229b506d7e0239727644fb75770c))
+* **release:** automate Go binary version tags ([#139](https://github.com/Bedatty-Engineering/modules-hub/issues/139)) — by &#64;bedatty ([29d427e](https://github.com/Bedatty-Engineering/modules-hub/commit/29d427e2769ba76ae73426eddd3da8c3d1864ef5))
+
+### 🐛 Fixes
+
+* **release:** add contributors section to release notes — by &#64;bedatty ([76f961d](https://github.com/Bedatty-Engineering/modules-hub/commit/76f961d07b7b728974d6a8dc334d6e465cbea46d))
+* **release:** add contributors section to release notes ([#137](https://github.com/Bedatty-Engineering/modules-hub/issues/137)) — by &#64;bedatty ([04ca5ee](https://github.com/Bedatty-Engineering/modules-hub/commit/04ca5ee446097b16061460f09de3fcf360a8efbd))
+* **release:** credit each change with an at handle — by &#64;bedatty ([82d1063](https://github.com/Bedatty-Engineering/modules-hub/commit/82d1063bf5db2ed1a76cb2d1f30477d9c35b3b78))
+* **release:** keep contributor credit beside each change — by &#64;bedatty ([a40e1cf](https://github.com/Bedatty-Engineering/modules-hub/commit/a40e1cf33381de75b04c4c91b6dab2b43fd3cc0e))
+* **release:** keep contributor credit beside each change ([#138](https://github.com/Bedatty-Engineering/modules-hub/issues/138)) — by &#64;bedatty ([ebd57b1](https://github.com/Bedatty-Engineering/modules-hub/commit/ebd57b18244f0bc1ad482a68339b20c7011c412e))
+* **release:** mention contributors in release notes — by &#64;bedatty ([d411bae](https://github.com/Bedatty-Engineering/modules-hub/commit/d411bae3be195badc0225d13ac913c7abf605109))
+* **release:** mention contributors in release notes ([#136](https://github.com/Bedatty-Engineering/modules-hub/issues/136)) — by &#64;bedatty ([c93f7c4](https://github.com/Bedatty-Engineering/modules-hub/commit/c93f7c46667aa645f002bd205e48ba21630bab51))
+* **release:** use authors format from alpha releases — by &#64;bedatty ([b6e913b](https://github.com/Bedatty-Engineering/modules-hub/commit/b6e913b5ee59f92402780ff985b340a752ea70cf))
+
 ## [1.7.0](https://github.com/Bedatty-Engineering/modules-hub/compare/v1.6.2...v1.7.0) (2026-12-08)
 
 ### ✨ Features
