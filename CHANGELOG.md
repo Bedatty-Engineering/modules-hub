@@ -1,3 +1,14 @@
+## [1.10.4](https://github.com/Bedatty-Engineering/modules-hub/compare/v1.10.3...v1.10.4) (2026-12-09)
+
+### 🐛 Fixes
+
+* **config:** gate branch cleanup on resolver result ([#147](https://github.com/Bedatty-Engineering/modules-hub/issues/147)) — by &#64;bedatty ([9e376ba](https://github.com/Bedatty-Engineering/modules-hub/commit/9e376ba3d87b663790a73e74911e7e609884ddf6))
+* **config:** honor successful routine resolver — by &#64;bedatty ([79a1c0d](https://github.com/Bedatty-Engineering/modules-hub/commit/79a1c0d62fd8477097e8c734fa6ca232b3674d15))
+* **config:** invoke shared branch cleanup composite — by &#64;bedatty ([71d0ba6](https://github.com/Bedatty-Engineering/modules-hub/commit/71d0ba6673f5e293d85182c62bc884e9520466d1))
+* **config:** invoke shared branch cleanup composite ([#149](https://github.com/Bedatty-Engineering/modules-hub/issues/149)) — by &#64;bedatty ([fd828a8](https://github.com/Bedatty-Engineering/modules-hub/commit/fd828a8c143cc09db1fa2e4b9d4be0b628f89a2a))
+* **config:** isolate merged branch cleanup ([#148](https://github.com/Bedatty-Engineering/modules-hub/issues/148)) — by &#64;bedatty ([7c5f488](https://github.com/Bedatty-Engineering/modules-hub/commit/7c5f4889f64c63d5a8ba0ef6488067b96bcae562))
+* **config:** isolate merged branch cleanup trigger — by &#64;bedatty ([c7a5b24](https://github.com/Bedatty-Engineering/modules-hub/commit/c7a5b24cd06f38bdbf46e830e4be40f9171f1893))
+
 ## [1.10.3](https://github.com/Bedatty-Engineering/modules-hub/compare/v1.10.2...v1.10.3) (2026-12-09)
 
 ### 🐛 Fixes

@@ -66,16 +66,19 @@ test("self maintenance and auto-approval callers keep triggers outside reusable 
   const approval = readYaml(".github/workflows/self-pr-auto-approve.yml");
 
   assert.ok(routine.on.schedule);
-  assert.ok(routine.on.pull_request);
+  assert.equal(routine.on.pull_request, undefined);
   assert.ok(routine.on.workflow_dispatch);
   assert.equal(routine.on.workflow_dispatch.inputs.dry_run.default, true);
   assert.match(routine.jobs.routine.uses, /^\.\/\.github\/workflows\/routine\.yml$/);
-  assert.equal(routine.jobs["resolve-merged-branch"].outputs.merged_branch, "${{ steps.branch.outputs.name }}");
-  assert.equal(routine.jobs["resolve-merged-branch"].steps[0].env.SOURCE_BRANCH, "${{ github.event.pull_request.head.ref }}");
-  assert.match(routine.jobs["merged-branch"].uses, /shared-workflows-public\/\.github\/workflows\/branch-cleanup\.yml@[a-f0-9]{40}$/);
-  assert.equal(routine.jobs["merged-branch"].needs, "resolve-merged-branch");
-  assert.equal(routine.jobs["merged-branch"].secrets, undefined);
-  assert.equal(routine.jobs["merged-branch"].with.merged_branch, "${{ needs.resolve-merged-branch.outputs.merged_branch }}");
+  const cleanup = readYaml(".github/workflows/self-merged-branch-cleanup.yml");
+  assert.deepEqual(cleanup.on.pull_request.types, ["closed"]);
+  assert.equal(Object.keys(cleanup.jobs).length, 1);
+  assert.equal(cleanup.jobs.cleanup.if, "github.event.pull_request.merged == true");
+  const cleanupAction = cleanup.jobs.cleanup.steps[0];
+  assert.match(cleanupAction.uses, /shared-workflows-public\/src\/config\/branch-cleanup@[a-f0-9]{40}$/);
+  assert.equal(cleanupAction.with["github-token"], "${{ github.token }}");
+  assert.equal(cleanupAction.with["merged-branch"], "${{ github.event.pull_request.head.ref }}");
+  assert.equal(cleanupAction.with["dry-run"], "false");
   assert.equal(routine.jobs.routine.with.is_schedule, "${{ github.event_name == 'schedule' }}");
   assert.ok(approval.on.workflow_run);
   assert.match(approval.jobs.approve.uses, /^\.\/\.github\/workflows\/auto-approve\.yml$/);

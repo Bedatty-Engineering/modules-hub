@@ -27,7 +27,7 @@ separate Slack credentials and are unrelated to repository cleanup.
 ## Caller workflow
 
 Keep event triggers in the consuming repository and call this workflow from
-one thin scheduled entrypoint:
+separate scheduled and pull request entrypoints:
 
 ```yaml
 name: Repository Routines
@@ -35,8 +35,6 @@ name: Repository Routines
 on:
   schedule:
     - cron: "0 3 * * 1"
-  pull_request:
-    types: [closed]
   workflow_dispatch:
     inputs:
       routine:
@@ -57,7 +55,6 @@ permissions:
 
 jobs:
   routine:
-    if: github.event_name != 'pull_request'
     uses: Bedatty-Engineering/modules-hub/.github/workflows/routine.yml@tier-1
     with:
       routine: ${{ inputs.routine || 'all' }}
@@ -66,44 +63,42 @@ jobs:
       protected_branches: "main,master,dev,stg,develop,release/*,release-candidate,hotfix/*,tier-*"
     secrets:
       REPOSITORY_OPERATOR: ${{ secrets.REPOSITORY_OPERATOR }}
+```
 
-  resolve-merged-branch:
-    if: github.event_name == 'pull_request' && github.event.pull_request.merged == true
-    runs-on: ubuntu-latest
-    outputs:
-      merged_branch: ${{ steps.branch.outputs.name }}
+Merged branch cleanup uses a separate, single-job entrypoint so a skipped
+scheduled job cannot suppress it:
+
+```yaml
+name: Merged Branch Cleanup
+
+on:
+  pull_request:
+    types: [closed]
+
+permissions:
+  contents: write
+  pull-requests: read
+
+jobs:
+  cleanup:
+    if: github.event.pull_request.merged == true
+    runs-on: ${{ vars.GENERAL_RUNNERS || vars.FALLBACK_RUNNERS || 'ubuntu-latest' }}
     steps:
-      - id: branch
-        name: Resolve source branch
-        env:
-          SOURCE_BRANCH: ${{ github.event.pull_request.head.ref }}
-        run: |
-          set -euo pipefail
-          if [[ -z "$SOURCE_BRANCH" ]]; then
-            echo "::error::Merged pull request has no source branch name."
-            exit 1
-          fi
-          echo "name=$SOURCE_BRANCH" >> "$GITHUB_OUTPUT"
-
-  merged-branch:
-    needs: resolve-merged-branch
-    if: github.event_name == 'pull_request' && github.event.pull_request.merged == true
-    permissions:
-      contents: write
-      pull-requests: read
-    uses: LerianStudio/shared-workflows-public/.github/workflows/branch-cleanup.yml@1b8fe635dab7a326509b53e69ba39eb012c469d9
-    with:
-      merged_branch: ${{ needs.resolve-merged-branch.outputs.merged_branch }}
-      dry_run: false
-      protected_branches: "main,master,dev,stg,develop,release/*,release-candidate,hotfix/*,tier-*"
+      - name: Delete merged branch
+        uses: LerianStudio/shared-workflows-public/src/config/branch-cleanup@<pinned-sha>
+        with:
+          github-token: ${{ github.token }}
+          merged-branch: ${{ github.event.pull_request.head.ref }}
+          dry-run: "false"
+          protected-branches: "main,master,dev,stg,develop,release/*,release-candidate,hotfix/*,tier-*"
 ```
 
 `REPOSITORY_OPERATOR` must authenticate as `bedatty-bot` and have write access
 to the caller repository. The scheduled routine passes it only to the stale
 PR and issue jobs so labels and comments use the bot identity. Merged-branch
-cleanup runs in a separate job without the bot secret. Branch and workflow-run
-cleanup use the scoped `GITHUB_TOKEN` permissions required by the upstream
-workflows.
+cleanup runs in a separate job without the bot secret and calls the shared
+branch-cleanup composite. Branch and workflow-run cleanup use the scoped
+`GITHUB_TOKEN` permissions required by the upstream workflows.
 
 ## Inputs
 
