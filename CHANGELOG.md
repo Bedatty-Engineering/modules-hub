@@ -1,3 +1,19 @@
+## [1.9.0](https://github.com/Bedatty-Engineering/modules-hub/compare/v1.8.0...v1.9.0) (2026-12-09)
+
+### ✨ Features
+
+* **release:** add unified Go binary release workflow — by &#64;bedatty ([4252dea](https://github.com/Bedatty-Engineering/modules-hub/commit/4252deab535fa6b372ea806b04564f4060ef99ec))
+* **release:** add unified Go binary release workflow ([#142](https://github.com/Bedatty-Engineering/modules-hub/issues/142)) — by &#64;bedatty ([b89eb82](https://github.com/Bedatty-Engineering/modules-hub/commit/b89eb8243998cefa8454fa28650441270c0b464e))
+
+### 🐛 Fixes
+
+* **hub:** filter approved tier workflow refs — by &#64;bedatty ([056969c](https://github.com/Bedatty-Engineering/modules-hub/commit/056969cc0d782f04f56e45a68d4a7e70c62527f6))
+* **release:** target node test files explicitly — by &#64;bedatty ([dcfcec5](https://github.com/Bedatty-Engineering/modules-hub/commit/dcfcec5417e283aec1a24dbeefd20ed01fef513c))
+
+### 📚 Documentation
+
+* **docs:** document repository and Go release workflow — by &#64;bedatty ([f8da2b7](https://github.com/Bedatty-Engineering/modules-hub/commit/f8da2b74c5cdc4ca75e7b631dfb0a25bc99acbfd))
+
 ## [1.8.0](https://github.com/Bedatty-Engineering/modules-hub/compare/v1.7.0...v1.8.0) (2026-12-09)
 
 ### ✨ Features
