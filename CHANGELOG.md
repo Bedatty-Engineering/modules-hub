@@ -1,3 +1,10 @@
+## [1.11.0](https://github.com/Bedatty-Engineering/modules-hub/compare/v1.10.4...v1.11.0) (2026-12-09)
+
+### ✨ Features
+
+* **config:** add label sync and backmerge routines — by &#64;bedatty ([59b7c47](https://github.com/Bedatty-Engineering/modules-hub/commit/59b7c478d09360632ec1bed27c03339983f1fdaa))
+* **config:** add label sync and backmerge routines ([#150](https://github.com/Bedatty-Engineering/modules-hub/issues/150)) — by &#64;bedatty ([5f22520](https://github.com/Bedatty-Engineering/modules-hub/commit/5f225203a737c03a83ecdca96b454cbf1565fa67))
+
 ## [1.10.4](https://github.com/Bedatty-Engineering/modules-hub/compare/v1.10.3...v1.10.4) (2026-12-09)
 
 ### 🐛 Fixes
