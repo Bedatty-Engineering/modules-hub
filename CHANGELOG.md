@@ -1,3 +1,10 @@
+## [1.12.1](https://github.com/Bedatty-Engineering/modules-hub/compare/v1.12.0...v1.12.1) (2026-12-09)
+
+### 🐛 Fixes
+
+* **config:** allow changelog workflow tier promotion — by &#64;bedatty ([abb3fb9](https://github.com/Bedatty-Engineering/modules-hub/commit/abb3fb9e0d1b6df44639767ad469bc954d5e3026))
+* **config:** allow changelog workflow tier promotion ([#154](https://github.com/Bedatty-Engineering/modules-hub/issues/154)) — by &#64;bedatty ([ef57b60](https://github.com/Bedatty-Engineering/modules-hub/commit/ef57b6035c94d5cc0ca162abca3d07a824838c9d))
+
 ## [1.12.0](https://github.com/Bedatty-Engineering/modules-hub/compare/v1.11.0...v1.12.0) (2026-12-09)
 
 ### ✨ Features
