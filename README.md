@@ -12,6 +12,7 @@ Shared **GitHub Actions**: reusable workflows under `.github/workflows/` and com
 | Reusable workflows | `.github/workflows/*.yml` |
 | Go binary releases | [`go-binary-release.yml`](.github/workflows/go-binary-release.yml) ([caller guide](docs/go-binary-release.md)) |
 | Go binary semantic tags | [`go-binary-tag.yml`](.github/workflows/go-binary-tag.yml) ([caller guide](docs/go-binary-tag.md)) |
+| Go binary release pipeline | [`go-release.yml`](.github/workflows/go-release.yml) ([caller guide](docs/go-release.md)) |
 | Workflow tier promotion | [`tier-promotion.yml`](.github/workflows/tier-promotion.yml) ([tier guide](docs/tiers.md)) |
 | Composite actions | `composite/**/action.yml` (each folder usually has a `README.md`) |
 | Agent / contributor rules | [`AGENTS.md`](AGENTS.md) |

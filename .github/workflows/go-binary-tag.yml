@@ -59,6 +59,10 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
+          if [[ -z "$GH_TOKEN" ]]; then
+            echo "::error::REPOSITORY_OPERATOR was not passed to the reusable workflow."
+            exit 1
+          fi
           login="$(gh api user --jq '.login')"
           if [[ "$login" != "bedatty-bot" ]]; then
             echo "::error::REPOSITORY_OPERATOR must authenticate as bedatty-bot (got $login)."
