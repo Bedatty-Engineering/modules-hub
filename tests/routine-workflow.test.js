@@ -23,9 +23,11 @@ test("repository routine exposes documented maintenance inputs and bot secret", 
   assert.equal(contract.inputs.pr_days_before_stale.default, 20);
   assert.equal(contract.inputs.issue_days_before_stale.default, 30);
   assert.equal(contract.inputs.workflow_runs_retention_days.default, 45);
+  assert.equal(contract.inputs.labels_sync_skip_delete.default, true);
   assert.equal(contract.inputs.is_schedule.default, false);
   assert.equal(contract.secrets.REPOSITORY_OPERATOR.required, false);
   assert.ok(existsSync(path.join(repositoryRoot, "docs/routine.md")));
+  assert.ok(existsSync(path.join(repositoryRoot, ".github/labels.yml")));
 });
 
 test("routine delegates cleanup to the public reusable workflows with least-privilege jobs", () => {
@@ -41,10 +43,36 @@ test("routine delegates cleanup to the public reusable workflows with least-priv
   assert.match(workflow.jobs["stale-issues"].uses, /shared-workflows-public\/\.github\/workflows\/stale-issue\.yml@[a-f0-9]{40}$/);
   assert.equal(workflow.jobs["stale-issues"].secrets.MANAGE_TOKEN, "${{ secrets.REPOSITORY_OPERATOR }}");
   assert.match(workflow.jobs["workflow-runs"].uses, /shared-workflows-public\/\.github\/workflows\/workflow-runs-cleanup\.yml@[a-f0-9]{40}$/);
-  assert.doesNotMatch(JSON.stringify(workflow), /labels-sync|issue-card/);
+  assert.match(workflow.jobs["labels-sync"].steps[0].uses, /shared-workflows-public\/src\/config\/labels-sync@[a-f0-9]{40}$/);
+  assert.equal(workflow.jobs["labels-sync"].steps[0].with.config, ".github/labels.yml");
+  assert.equal(workflow.jobs["labels-sync"].steps[0].with["skip-delete"], "${{ inputs.labels_sync_skip_delete }}");
+  assert.equal(workflow.jobs["labels-sync"].permissions.issues, "write");
+  assert.match(workflow.jobs["labels-sync"].if, /inputs\.routine == 'labels-sync'/);
+  assert.doesNotMatch(JSON.stringify(workflow), /issue-card/);
   assert.equal(workflow.jobs["merged-branch"].if, "inputs.merged_branch != ''");
   assert.match(workflow.jobs["stale-branches"].if, /inputs\.merged_branch == ''/);
   assert.doesNotMatch(JSON.stringify(workflow.jobs), /github\.event_name/);
+});
+
+test("backmerge uses the public composite and authenticates as bedatty-bot", () => {
+  const workflow = readYaml(".github/workflows/backmerge.yml");
+  const contract = workflow.on.workflow_call;
+  const sync = workflow.jobs.backmerge.steps.find((step) => step.name === "Backmerge branches");
+
+  assert.equal(contract.inputs.source_branch.required, true);
+  assert.equal(contract.inputs.target_branch.required, true);
+  assert.equal(contract.inputs.mode.default, "direct-with-pr-fallback");
+  assert.equal(contract.secrets.REPOSITORY_OPERATOR.required, true);
+  assert.match(sync.uses, /shared-workflows-public\/src\/config\/backmerge-sync@[a-f0-9]{40}$/);
+  assert.equal(sync.with["github-token"], "${{ secrets.REPOSITORY_OPERATOR }}");
+  assert.equal(sync.with["git-user-name"], "bedatty-bot");
+  assert.equal(workflow.jobs.backmerge.steps[1].with.token, "${{ secrets.REPOSITORY_OPERATOR }}");
+  assert.ok(existsSync(path.join(repositoryRoot, "docs/backmerge.md")));
+
+  const release = readYaml(".github/workflows/self-release.yml");
+  assert.equal(release.jobs["backmerge-stable-to-dev"].with.source_branch, "main");
+  assert.equal(release.jobs["backmerge-stable-to-dev"].with.target_branch, "dev");
+  assert.match(release.jobs["backmerge-stable-to-dev"].if, /new_release_published == 'true'/);
 });
 
 test("repository auto-approval requires successful checks and an allowlisted author", () => {
@@ -66,6 +94,7 @@ test("self maintenance and auto-approval callers keep triggers outside reusable 
   const approval = readYaml(".github/workflows/self-pr-auto-approve.yml");
 
   assert.ok(routine.on.schedule);
+  assert.deepEqual(routine.on.push.paths, [".github/labels.yml"]);
   assert.equal(routine.on.pull_request, undefined);
   assert.ok(routine.on.workflow_dispatch);
   assert.equal(routine.on.workflow_dispatch.inputs.dry_run.default, true);
@@ -80,6 +109,7 @@ test("self maintenance and auto-approval callers keep triggers outside reusable 
   assert.equal(cleanupAction.with["merged-branch"], "${{ github.event.pull_request.head.ref }}");
   assert.equal(cleanupAction.with["dry-run"], "false");
   assert.equal(routine.jobs.routine.with.is_schedule, "${{ github.event_name == 'schedule' }}");
+  assert.match(routine.jobs.routine.with.routine, /'labels-sync'/);
   assert.ok(approval.on.workflow_run);
   assert.match(approval.jobs.approve.uses, /^\.\/\.github\/workflows\/auto-approve\.yml$/);
 });

@@ -11,18 +11,20 @@ maintenance workflows directly; it does not copy their implementations.
 | Stale branches | Delete branches with no commits for 20 days and no open PR. Protects `main`, `master`, `dev`, `stg`, `develop`, `release/*`, `release-candidate`, `hotfix/*`, and `tier-*`. |
 | Stale PRs | Add a stale label after 20 inactive days and close 7 days later. |
 | Stale issues | Add a stale label after 30 inactive days and close 7 days later. |
+| Label sync | Create and update labels from `.github/labels.yml`, preserving labels not in that file. |
 | Workflow runs | Delete runs older than 45 days. |
 
-Scheduled runs execute all four routines every Monday at 03:00 UTC. Manual
+Scheduled runs execute all five routines every Monday at 03:00 UTC. Manual
 dispatch can select one routine and defaults to a dry run. Consumers can also
 set `dry_run: true` on a reusable call to preview changes. The `routine` input
-accepts `all`, `branch-cleanup-stale`, `stale-pr`, `stale-issue`, or
-`workflow-runs-cleanup`.
+accepts `all`, `branch-cleanup-stale`, `stale-pr`, `stale-issue`,
+`labels-sync`, or `workflow-runs-cleanup`. A push that changes
+`.github/labels.yml` runs only label synchronization.
 
-Label synchronization is not included. It requires a reviewed
-`.github/labels.yml` in each caller repository, and the initial consumer repos
-do not have one. Slack issue cards are also excluded because they require
-separate Slack credentials and are unrelated to repository cleanup.
+Each caller must maintain a reviewed `.github/labels.yml`. The sync preserves
+repository-specific labels absent from that file. Slack issue cards are excluded
+because they require separate Slack credentials and are unrelated to repository
+maintenance.
 
 ## Caller workflow
 
@@ -40,7 +42,7 @@ on:
       routine:
         description: Routine to run
         type: choice
-        options: [all, branch-cleanup-stale, stale-pr, stale-issue, workflow-runs-cleanup]
+        options: [all, branch-cleanup-stale, stale-pr, stale-issue, labels-sync, workflow-runs-cleanup]
         default: all
       dry_run:
         description: Preview changes without applying them
@@ -57,7 +59,7 @@ jobs:
   routine:
     uses: Bedatty-Engineering/modules-hub/.github/workflows/routine.yml@tier-1
     with:
-      routine: ${{ inputs.routine || 'all' }}
+      routine: ${{ github.event_name == 'push' && 'labels-sync' || inputs.routine || 'all' }}
       dry_run: ${{ github.event_name == 'workflow_dispatch' && inputs.dry_run || false }}
       is_schedule: ${{ github.event_name == 'schedule' }}
       protected_branches: "main,master,dev,stg,develop,release/*,release-candidate,hotfix/*,tier-*"
@@ -116,6 +118,7 @@ branch-cleanup composite. Branch and workflow-run cleanup use the scoped
 | `issue_days_before_close` | number | `7` | Wait after the stale label before closing. |
 | `workflow_runs_retention_days` | number | `45` | Retention window for workflow runs. |
 
-Stale PR and issue comments use the optional `REPOSITORY_OPERATOR` secret. If
-it is absent, the upstream jobs fall back to their run token. Branch and run
+Label synchronization and stale PR/issue activity use the optional
+`REPOSITORY_OPERATOR` secret when configured so automated changes are authored
+by `bedatty-bot`. If absent, they fall back to the run token. Branch and run
 deletions use `GITHUB_TOKEN`.
