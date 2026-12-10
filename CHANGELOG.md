@@ -1,3 +1,15 @@
+## [1.13.0](https://github.com/Bedatty-Engineering/modules-hub/compare/v1.12.1...v1.13.0) (2026-12-10)
+
+### ✨ Features
+
+* **config:** manage repository descriptions — by &#64;bedatty ([a6af57d](https://github.com/Bedatty-Engineering/modules-hub/commit/a6af57dfbfa9111da55d3a59b9b399aaa16a149b))
+* **config:** publish repository description routine ([#159](https://github.com/Bedatty-Engineering/modules-hub/issues/159)) — by &#64;bedatty ([8bc3dbe](https://github.com/Bedatty-Engineering/modules-hub/commit/8bc3dbef662c58da56c4947961515a157689ca74))
+
+### 📚 Documentation
+
+* **docs:** keep root README an overview — by &#64;bedatty ([7292df4](https://github.com/Bedatty-Engineering/modules-hub/commit/7292df43e6c408695a124e9d872d0692417cca6b))
+* **docs:** keep root README an overview ([#155](https://github.com/Bedatty-Engineering/modules-hub/issues/155)) — by &#64;bedatty ([7d7606c](https://github.com/Bedatty-Engineering/modules-hub/commit/7d7606c3f57424afb6fad03ed3828a1b9be05090))
+
 ## [1.12.1](https://github.com/Bedatty-Engineering/modules-hub/compare/v1.12.0...v1.12.1) (2026-12-09)
 
 ### 🐛 Fixes
