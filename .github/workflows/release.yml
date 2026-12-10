@@ -1,4 +1,4 @@
-name: Release [Reusable]
+name: "🚀 Release [Reusable]"
 
 on:
   workflow_call:
@@ -7,6 +7,16 @@ on:
         description: "Branch or ref to release from"
         required: true
         type: string
+      enable_node_build:
+        description: "Run npm ci and npm run build before creating the release"
+        required: false
+        type: boolean
+        default: false
+      node_version:
+        description: "Node.js version used when enable_node_build is true"
+        required: false
+        type: string
+        default: "lts/*"
     secrets:
       REPOSITORY_OPERATOR:
         required: true
@@ -28,11 +38,49 @@ permissions:
   pull-requests: write
 
 jobs:
-  release:
-    name: Semantic release
-    # Only release from configured branch refs. This prevents reusable callers
-    # from checking out pull request or arbitrary refs in a write-enabled job.
+  build:
+    name: "🏗️ Build Node project"
     if: >-
+      inputs.enable_node_build &&
+      github.ref_type == 'branch' &&
+      contains(fromJSON('["main","stg","dev"]'), github.ref_name) &&
+      inputs.ref == github.ref_name
+    runs-on: >-
+      ${{ (github.event.repository.visibility == 'public' && vars.PUBLIC_RUNNERS)
+          || (github.event.repository.visibility != 'public' && vars.LIGHT_RUNNERS)
+          || vars.GENERAL_RUNNERS
+          || vars.FALLBACK_RUNNERS }}
+    timeout-minutes: 20
+    permissions:
+      contents: read
+    steps:
+      - name: Checkout release commit
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ github.sha }}
+          fetch-depth: 1
+          persist-credentials: false
+
+      - name: "🟢 Set up Node.js"
+        uses: actions/setup-node@48b55a011bda9f5d6aeb4c2d9c7362e8dae4041e # v6.4.0
+        with:
+          node-version: ${{ inputs.node_version }}
+          cache: npm
+
+      - name: "📦 Install dependencies"
+        run: npm ci
+
+      - name: "🏗️ Build project"
+        run: npm run build
+
+  release:
+    name: "🚀 Semantic release"
+    needs: build
+    # Preserve existing callers that omit the optional build input. When a
+    # build is enabled, release proceeds only after it succeeds.
+    if: >-
+      !cancelled() &&
+      (needs.build.result == 'success' || needs.build.result == 'skipped') &&
       github.ref_type == 'branch' &&
       contains(fromJSON('["main","stg","dev"]'), github.ref_name) &&
       inputs.ref == github.ref_name
@@ -100,7 +148,7 @@ jobs:
           }
           echo "tag=$(latest_stable_tag)" >> "$GITHUB_OUTPUT"
 
-      - name: Semantic release
+      - name: "🚀 Semantic release"
         id: semantic-release
         uses: Bedatty-Engineering/modules-hub/composite/config/semantic-release@tier-2
         with:
