@@ -27,28 +27,71 @@ test("repository routine exposes documented maintenance inputs and bot secret", 
   assert.equal(contract.inputs.is_schedule.default, false);
   assert.equal(contract.inputs.repository_description.type, "string");
   assert.equal(contract.inputs.repository_description.default, "");
-  assert.equal(contract.secrets.REPOSITORY_OPERATOR.required, false);
+  assert.equal(contract.secrets.REPOSITORY_OPERATOR.required, true);
   assert.ok(existsSync(path.join(repositoryRoot, "docs/routine.md")));
   assert.ok(existsSync(path.join(repositoryRoot, ".github/labels.yml")));
 });
 
-test("routine delegates cleanup to the public reusable workflows with least-privilege jobs", () => {
+test("routine verifies the bot operator before any mutation and never falls back to GITHUB_TOKEN", () => {
   const workflow = readYaml(".github/workflows/routine.yml");
+  const verify = workflow.jobs["verify-repository-operator"];
+  const verifyStep = verify.steps[0];
+  const mutationJobs = [
+    "merged-branch",
+    "stale-branches",
+    "stale-prs",
+    "stale-issues",
+    "labels-sync",
+    "repository-description",
+    "workflow-runs",
+  ];
 
-  assert.match(workflow.jobs["stale-branches"].uses, /shared-workflows-public\/\.github\/workflows\/branch-cleanup\.yml@[a-f0-9]{40}$/);
+  assert.equal(verifyStep.env.GH_TOKEN, "${{ secrets.REPOSITORY_OPERATOR }}");
+  assert.equal(verifyStep.env.EXPECTED_LOGIN, "bedatty-bot");
+  assert.match(verifyStep.run, /if \[\[ -z "\$GH_TOKEN" \]\]/);
+  assert.match(verifyStep.run, /gh api user --jq '\.login'/);
+  assert.match(verifyStep.run, /REPOSITORY_OPERATOR must authenticate as/);
+  for (const jobName of mutationJobs) {
+    const needs = workflow.jobs[jobName].needs;
+    assert.ok((Array.isArray(needs) ? needs : [needs]).includes("verify-repository-operator"), `${jobName} must wait for bot verification`);
+    assert.ok(Object.values(workflow.jobs[jobName].permissions ?? {}).every((permission) => permission !== "write"), `${jobName} must not grant write access to GITHUB_TOKEN`);
+  }
+  assert.doesNotMatch(JSON.stringify(workflow.jobs), /secrets\.REPOSITORY_OPERATOR\s*\|\|\s*github\.token/);
+  assert.doesNotMatch(JSON.stringify(workflow.jobs), /github-token:\s*\$\{\{\s*github\.token\s*\}\}/);
+});
+
+test("routine routes all write operations through explicit bot-token inputs", () => {
+  const workflow = readYaml(".github/workflows/routine.yml");
+  const branchCleanupPattern = /shared-workflows-public\/src\/config\/branch-cleanup@[a-f0-9]{40}$/;
+  const workflowRunsPattern = /shared-workflows-public\/src\/config\/workflow-runs-cleanup@[a-f0-9]{40}$/;
+  const mergedBranch = workflow.jobs["merged-branch"].steps[0];
+  const staleBranches = workflow.jobs["stale-branches"].steps[0];
+
+  assert.match(mergedBranch.uses, branchCleanupPattern);
+  assert.equal(mergedBranch.with["github-token"], "${{ secrets.REPOSITORY_OPERATOR }}");
+  assert.equal(mergedBranch.with["merged-branch"], "${{ inputs.merged_branch }}");
+  assert.match(staleBranches.uses, branchCleanupPattern);
+  assert.equal(staleBranches.with["github-token"], "${{ secrets.REPOSITORY_OPERATOR }}");
+  assert.equal(staleBranches.with["stale-days"], "${{ inputs.branch_stale_days }}");
   assert.deepEqual(workflow.jobs["stale-branches"].permissions, {
-    contents: "write",
+    contents: "read",
     "pull-requests": "read",
   });
   assert.match(workflow.jobs["stale-prs"].uses, /shared-workflows-public\/\.github\/workflows\/stale-pr\.yml@[a-f0-9]{40}$/);
   assert.equal(workflow.jobs["stale-prs"].secrets.MANAGE_TOKEN, "${{ secrets.REPOSITORY_OPERATOR }}");
+  assert.equal(workflow.jobs["stale-prs"].permissions["pull-requests"], "read");
   assert.match(workflow.jobs["stale-issues"].uses, /shared-workflows-public\/\.github\/workflows\/stale-issue\.yml@[a-f0-9]{40}$/);
   assert.equal(workflow.jobs["stale-issues"].secrets.MANAGE_TOKEN, "${{ secrets.REPOSITORY_OPERATOR }}");
-  assert.match(workflow.jobs["workflow-runs"].uses, /shared-workflows-public\/\.github\/workflows\/workflow-runs-cleanup\.yml@[a-f0-9]{40}$/);
+  assert.equal(workflow.jobs["stale-issues"].permissions.issues, "read");
+  const workflowRuns = workflow.jobs["workflow-runs"].steps[0];
+  assert.match(workflowRuns.uses, workflowRunsPattern);
+  assert.equal(workflowRuns.with["github-token"], "${{ secrets.REPOSITORY_OPERATOR }}");
+  assert.equal(workflowRuns.with["retention-days"], "${{ inputs.workflow_runs_retention_days }}");
   assert.match(workflow.jobs["labels-sync"].steps[0].uses, /shared-workflows-public\/src\/config\/labels-sync@[a-f0-9]{40}$/);
+  assert.equal(workflow.jobs["labels-sync"].steps[0].with["github-token"], "${{ secrets.REPOSITORY_OPERATOR }}");
   assert.equal(workflow.jobs["labels-sync"].steps[0].with.config, ".github/labels.yml");
   assert.equal(workflow.jobs["labels-sync"].steps[0].with["skip-delete"], "${{ inputs.labels_sync_skip_delete }}");
-  assert.equal(workflow.jobs["labels-sync"].permissions.issues, "write");
+  assert.equal(workflow.jobs["labels-sync"].permissions.issues, "read");
   assert.match(workflow.jobs["labels-sync"].if, /inputs\.routine == 'labels-sync'/);
   assert.equal(workflow.jobs["repository-description"].if, "inputs.repository_description != ''");
   assert.equal(workflow.jobs["repository-description"].permissions.contents, "read");
