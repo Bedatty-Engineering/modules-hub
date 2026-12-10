@@ -211,9 +211,14 @@ jobs:
           archive_name="$(basename "$ARCHIVE_PATH")"
           checksum_name="$(basename "$CHECKSUM_PATH")"
 
+          releases_json="$RUNNER_TEMP/utility-releases.json"
           release_json="$RUNNER_TEMP/utility-release.json"
-          release_endpoint="repos/$GH_REPO/releases/tags/$RELEASE_TAG"
-          if gh api "$release_endpoint" > "$release_json" 2>/dev/null; then
+          gh api --paginate "repos/$GH_REPO/releases?per_page=100" > "$releases_json"
+          release_matches="$(jq -sc --arg tag "$RELEASE_TAG" \
+            'add | map(select(.tag_name == $tag)) | (map(select(.draft == false)) + map(select(.draft == true)))' \
+            "$releases_json")"
+          if [[ "$(jq 'length' <<< "$release_matches")" -gt 0 ]]; then
+            jq -c '.[0]' <<< "$release_matches" > "$release_json"
             is_draft="$(jq -r '.draft' "$release_json")"
             release_id="$(jq -r '.id' "$release_json")"
             assets="$(jq -c '[.assets[].name]' "$release_json")"
@@ -227,13 +232,11 @@ jobs:
               exit 1
             fi
           else
-            gh release create "$RELEASE_TAG" \
-              --repo "$GH_REPO" \
-              --title "$RELEASE_TAG" \
-              --generate-notes \
-              --verify-tag \
-              --draft
-            gh api "$release_endpoint" > "$release_json"
+            gh api --method POST "repos/$GH_REPO/releases" \
+              --field tag_name="$RELEASE_TAG" \
+              --field name="$RELEASE_TAG" \
+              --field generate_release_notes=true \
+              --field draft=true > "$release_json"
             release_id="$(jq -r '.id' "$release_json")"
           fi
 
