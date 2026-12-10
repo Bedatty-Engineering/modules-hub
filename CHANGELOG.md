@@ -1,3 +1,9 @@
+## [2.1.2](https://github.com/Bedatty-Engineering/modules-hub/compare/v2.1.1...v2.1.2) (2026-12-10)
+
+### 🐛 Fixes
+
+* **config:** use REST release ids for utility releases ([#173](https://github.com/Bedatty-Engineering/modules-hub/issues/173)) — by &#64;bedatty ([ff40341](https://github.com/Bedatty-Engineering/modules-hub/commit/ff403412debb6b5210f756f081d9e4600b7b8089))
+
 ## [2.1.1](https://github.com/Bedatty-Engineering/modules-hub/compare/v2.1.0...v2.1.1) (2026-12-10)
 
 ### 🐛 Fixes
