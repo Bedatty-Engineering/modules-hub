@@ -832,3 +832,12 @@ Every commit must declare a scope from the allowlist in `commitlint.config.js` (
 ## Dependabot maintenance
 
 In `.github/dependabot.yml`, keep the header generic. Use `groups.patterns` to cover namespaces — do not maintain a per-action inventory in YAML comments. Add `ignore` entries only when an action must not auto-update.
+
+## README footer
+
+- End the repository README with the shared Bedatty Engineering footer from [the organization README](https://github.com/Bedatty-Engineering/.github/blob/main/README.md). Keep it identical across repositories.
+- Do not add a separate `Credits` section just to repeat Bedatty Engineering ownership or maintainer attribution. Keep license and copyright notices in their own section.
+
+## Workflow naming
+
+- Use `self-*` only for this repository’s own workflow entrypoints. Consumer repositories call the shared routine from `.github/workflows/routine.yml` and name other workflows by purpose.
