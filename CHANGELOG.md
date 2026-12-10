@@ -1,3 +1,10 @@
+## [2.0.2](https://github.com/Bedatty-Engineering/modules-hub/compare/v2.0.1...v2.0.2) (2026-12-10)
+
+### 🐛 Fixes
+
+* **config:** remove stg from modules-hub releases — by &#64;bedatty ([b4ad1c2](https://github.com/Bedatty-Engineering/modules-hub/commit/b4ad1c2f0c2a6803f2e20c0fa80a39cad67fe320))
+* **config:** remove stg from modules-hub releases ([#163](https://github.com/Bedatty-Engineering/modules-hub/issues/163)) — by &#64;bedatty ([1041e0f](https://github.com/Bedatty-Engineering/modules-hub/commit/1041e0f0646917f83de6fac6e401dcdaf4ca5419))
+
 ## [2.0.1](https://github.com/Bedatty-Engineering/modules-hub/compare/v2.0.0...v2.0.1) (2026-12-10)
 
 ### 🐛 Fixes
