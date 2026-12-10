@@ -83,9 +83,14 @@ on:
         required: false
         type: boolean
         default: true
+      repository_description:
+        description: Desired repository description; leave empty to skip updates
+        required: false
+        type: string
+        default: ""
     secrets:
       REPOSITORY_OPERATOR:
-        description: Optional bedatty-bot token for stale PR and issue labels/comments
+        description: Optional bedatty-bot token for repository settings and maintenance activity
         required: false
 
 permissions:
@@ -159,6 +164,48 @@ jobs:
           config: .github/labels.yml
           dry-run: ${{ inputs.dry_run }}
           skip-delete: ${{ inputs.labels_sync_skip_delete }}
+
+  repository-description:
+    name: Update repository description
+    if: inputs.repository_description != ''
+    runs-on: ${{ vars.GENERAL_RUNNERS || vars.FALLBACK_RUNNERS || 'ubuntu-latest' }}
+    timeout-minutes: 5
+    permissions:
+      contents: read
+    steps:
+      - name: Set repository description as bedatty-bot
+        shell: bash
+        env:
+          GH_TOKEN: ${{ secrets.REPOSITORY_OPERATOR }}
+          REPOSITORY_DESCRIPTION: ${{ inputs.repository_description }}
+        run: |
+          set -euo pipefail
+
+          if [[ -z "$GH_TOKEN" ]]; then
+            echo "::error::REPOSITORY_OPERATOR is required when repository_description is set."
+            exit 1
+          fi
+
+          if (( ${#REPOSITORY_DESCRIPTION} > 350 )); then
+            echo "::error::Repository descriptions must not exceed 350 characters."
+            exit 1
+          fi
+
+          bot_login="$(gh api user --jq '.login')"
+          if [[ "$bot_login" != "bedatty-bot" ]]; then
+            echo "::error::REPOSITORY_OPERATOR must authenticate as bedatty-bot (got $bot_login)."
+            exit 1
+          fi
+
+          current_description="$(gh api "repos/${GITHUB_REPOSITORY}" --jq '.description // ""')"
+          if [[ "$current_description" == "$REPOSITORY_DESCRIPTION" ]]; then
+            echo "Repository description already matches."
+            exit 0
+          fi
+
+          gh api --method PATCH "repos/${GITHUB_REPOSITORY}" \
+            -f "description=${REPOSITORY_DESCRIPTION}" >/dev/null
+          echo "Repository description updated."
 
   workflow-runs:
     name: Delete old workflow runs
