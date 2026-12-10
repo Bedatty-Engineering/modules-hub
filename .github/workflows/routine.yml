@@ -168,7 +168,7 @@ jobs:
     if: inputs.merged_branch == '' && (inputs.routine == 'all' || inputs.routine == 'stale-pr')
     needs: verify-repository-operator
     permissions:
-      pull-requests: read
+      pull-requests: write
     uses: LerianStudio/shared-workflows-public/.github/workflows/stale-pr.yml@1b8fe635dab7a326509b53e69ba39eb012c469d9
     with:
       days_before_stale: ${{ inputs.pr_days_before_stale }}
@@ -185,7 +185,7 @@ jobs:
     if: inputs.merged_branch == '' && (inputs.routine == 'all' || inputs.routine == 'stale-issue')
     needs: verify-repository-operator
     permissions:
-      issues: read
+      issues: write
     uses: LerianStudio/shared-workflows-public/.github/workflows/stale-issue.yml@1b8fe635dab7a326509b53e69ba39eb012c469d9
     with:
       days_before_stale: ${{ inputs.issue_days_before_stale }}
