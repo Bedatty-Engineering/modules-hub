@@ -823,6 +823,8 @@ Reserved prefixes: `GITHUB_*`, `ACTIONS_*`, `RUNNER_*`.
 
 Prefer stable, **generic** README and YAML commentary — assert rules and invariants, avoid exhaustive lists of specific files, action versions, or workflow names that go stale. Write _why_ a rule exists, not a catalog of current state.
 
+The root `README.md` is an overview and entry point, not a full inventory of this repository. Explain the caller → reusable workflow → composite model, show a canonical usage example, and link to `docs/` or the README beside an action for details. Do not enumerate every reusable workflow or composite in the root README; keep detailed inputs, secrets, permissions, and behavior in their caller guides and action READMEs.
+
 ## Branches and commits
 
 Every commit must declare a scope from the allowlist in `commitlint.config.js` (`scope-enum`). Generic scopes like `ci`, `test`, `build` are rejected. Use the domain-specific scope that best fits the change.
