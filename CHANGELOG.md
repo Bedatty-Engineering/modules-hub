@@ -1,3 +1,16 @@
+## [2.0.0](https://github.com/Bedatty-Engineering/modules-hub/compare/v1.13.0...v2.0.0) (2026-12-10)
+
+### ⚠ BREAKING CHANGES
+
+* **config:** require bot identity for repository routines (#160)
+* **config:** callers must provide REPOSITORY_OPERATOR authenticated as
+[secure].
+
+### ✨ Features
+
+* **config:** require bot identity for repository routines ([c27744b](https://github.com/Bedatty-Engineering/modules-hub/commit/c27744b32c9cfe99a46a31a6033afc85481cafb6))
+* **config:** require bot identity for repository routines ([#160](https://github.com/Bedatty-Engineering/modules-hub/issues/160)) — by &#64;bedatty ([016b633](https://github.com/Bedatty-Engineering/modules-hub/commit/016b6333e18fa674d24d687a9eeadaf5d9d22c63))
+
 ## [1.13.0](https://github.com/Bedatty-Engineering/modules-hub/compare/v1.12.1...v1.13.0) (2026-12-10)
 
 ### ✨ Features
