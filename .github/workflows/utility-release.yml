@@ -101,7 +101,11 @@ jobs:
   publish:
     name: Package and publish utility release
     needs: [tag, manual_tag]
-    if: (needs.tag.outputs.has_release == 'true' || needs.manual_tag.outputs.has_release == 'true') && !inputs.dry_run
+    if: >-
+      !cancelled() &&
+      ((needs.tag.result == 'success' && needs.tag.outputs.has_release == 'true') ||
+       (needs.manual_tag.result == 'success' && needs.manual_tag.outputs.has_release == 'true')) &&
+      !inputs.dry_run
     runs-on: ${{ vars.PUBLIC_RUNNERS || vars.GENERAL_RUNNERS || vars.FALLBACK_RUNNERS || 'ubuntu-latest' }}
     timeout-minutes: 15
     concurrency:
@@ -137,7 +141,7 @@ jobs:
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           fetch-depth: 0
-          ref: ${{ needs.tag.outputs.new_tag }}
+          ref: ${{ needs.manual_tag.outputs.new_tag || needs.tag.outputs.new_tag }}
           token: ${{ secrets.repository_operator }}
           persist-credentials: false
 
