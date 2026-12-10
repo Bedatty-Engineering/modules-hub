@@ -33,6 +33,9 @@ test("utility release has a typed package contract and bot-only publication", ()
 
   const publish = workflow.jobs.publish;
   assert.deepEqual(publish.needs, ["tag", "manual_tag"]);
+  assert.match(publish.if, /!cancelled\(\)/);
+  assert.match(publish.if, /needs\.tag\.result == 'success'/);
+  assert.match(publish.if, /needs\.manual_tag\.result == 'success'/);
   assert.match(publish.if, /needs\.manual_tag\.outputs\.has_release/);
   assert.match(publish.if, /needs\.tag\.outputs\.has_release/);
   assert.match(publish.if, /inputs\.dry_run/);
@@ -40,7 +43,7 @@ test("utility release has a typed package contract and bot-only publication", ()
   const verify = publish.steps.find((step) => step.name === "Verify release bot credentials");
   assert.match(verify.run, /bedatty-bot/);
   const checkout = publish.steps.find((step) => step.name === "Checkout release tag");
-  assert.equal(checkout.with.ref, "${{ needs.tag.outputs.new_tag }}");
+  assert.equal(checkout.with.ref, "${{ needs.manual_tag.outputs.new_tag || needs.tag.outputs.new_tag }}");
   assert.equal(checkout.with.token, "${{ secrets.repository_operator }}");
 
   const packageStep = publish.steps.find((step) => step.name === "Package tracked utility files");
