@@ -1,3 +1,17 @@
+## [2.1.0](https://github.com/Bedatty-Engineering/modules-hub/compare/v2.0.2...v2.1.0) (2026-12-10)
+
+### ✨ Features
+
+* **config:** add reusable utility release workflow ([#169](https://github.com/Bedatty-Engineering/modules-hub/issues/169)) — by &#64;bedatty ([ad5237f](https://github.com/Bedatty-Engineering/modules-hub/commit/ad5237fd61ee008d1891c62bd5d0f49aa51f19e1))
+
+### 📚 Documentation
+
+* **docs:** standardize organization README footer ([#166](https://github.com/Bedatty-Engineering/modules-hub/issues/166)) — by &#64;bedatty ([11f2e61](https://github.com/Bedatty-Engineering/modules-hub/commit/11f2e6188774b682138c14b18bd6d59b47f3cbdb))
+
+### ⚙️ CI & Tooling
+
+* **config:** consolidate internal routine entrypoint ([#168](https://github.com/Bedatty-Engineering/modules-hub/issues/168)) — by &#64;bedatty ([efe32d2](https://github.com/Bedatty-Engineering/modules-hub/commit/efe32d2a406078574f142bfb886795a690b74644))
+
 ## [2.0.2](https://github.com/Bedatty-Engineering/modules-hub/compare/v2.0.1...v2.0.2) (2026-12-10)
 
 ### 🐛 Fixes
