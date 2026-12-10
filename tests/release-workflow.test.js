@@ -58,6 +58,16 @@ test("binary publisher keeps the old default and can build the calculated tag", 
   assert.match(checkout.with.ref, /inputs\.dry_run/);
 });
 
+test("modules-hub self releases use dev alpha and main stable only", () => {
+  const config = readFileSync(path.join(repositoryRoot, "release.config.js"), "utf8");
+  const release = readYaml(".github/workflows/self-release.yml");
+  const validate = readYaml(".github/workflows/self-validate.yml");
+
+  assert.match(config, /branches:\s*\[\s*\{ name: "main", channel: "latest" \},\s*\{ name: "dev", prerelease: "alpha" \},?\s*\]/);
+  assert.deepEqual(release.on.push.branches, ["main", "dev"]);
+  assert.deepEqual(validate.on.pull_request.branches, ["main", "dev"]);
+});
+
 test("CodeQL filter suppresses only approved first-party floating refs", () => {
   const action = readYaml("composite/hub/filter-codeql-sarif/action.yml");
   const pattern = new RegExp(action.inputs["message-pattern"].default);
