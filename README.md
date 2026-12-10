@@ -56,3 +56,10 @@ update its contract tests when behavior changes.
 
 Use version tags such as `@v1` for production consumers. Pin third-party
 actions by commit SHA as described in [`AGENTS.md`](AGENTS.md).
+
+---
+
+<p align="center">
+  <a href="https://github.com/Bedatty-Engineering"><strong>Bedatty Engineering</strong></a> — personal projects and experiments<br />
+  <sub>Thank you for stopping by.</sub>
+</p>
