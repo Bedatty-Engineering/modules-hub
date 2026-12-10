@@ -171,19 +171,17 @@ test("self maintenance and auto-approval callers keep triggers outside reusable 
 
   assert.ok(routine.on.schedule);
   assert.deepEqual(routine.on.push.paths, [".github/labels.yml"]);
-  assert.equal(routine.on.pull_request, undefined);
+  assert.deepEqual(routine.on.pull_request.types, ["closed"]);
   assert.ok(routine.on.workflow_dispatch);
   assert.equal(routine.on.workflow_dispatch.inputs.dry_run.default, true);
   assert.match(routine.jobs.routine.uses, /^\.\/\.github\/workflows\/routine\.yml$/);
-  const cleanup = readYaml(".github/workflows/self-merged-branch-cleanup.yml");
-  assert.deepEqual(cleanup.on.pull_request.types, ["closed"]);
-  assert.equal(Object.keys(cleanup.jobs).length, 1);
-  assert.equal(cleanup.jobs.cleanup.if, "github.event.pull_request.merged == true");
-  const cleanupAction = cleanup.jobs.cleanup.steps[0];
-  assert.match(cleanupAction.uses, /shared-workflows-public\/src\/config\/branch-cleanup@[a-f0-9]{40}$/);
-  assert.equal(cleanupAction.with["github-token"], "${{ github.token }}");
-  assert.equal(cleanupAction.with["merged-branch"], "${{ github.event.pull_request.head.ref }}");
-  assert.equal(cleanupAction.with["dry-run"], "false");
+  assert.equal(routine.jobs.routine.if, "github.event_name != 'pull_request'");
+  assert.equal(routine.jobs["merged-branch"].if, "github.event_name == 'pull_request' && github.event.pull_request.merged == true");
+  assert.match(routine.jobs["merged-branch"].uses, /^\.\/\.github\/workflows\/routine\.yml$/);
+  assert.equal(routine.jobs["merged-branch"].with.merged_branch, "${{ github.event.pull_request.head.ref }}");
+  assert.equal(routine.jobs["merged-branch"].with.dry_run, false);
+  assert.equal(routine.jobs["merged-branch"].secrets.REPOSITORY_OPERATOR, "${{ secrets.REPOSITORY_OPERATOR }}");
+  assert.equal(existsSync(path.join(repositoryRoot, ".github/workflows/self-merged-branch-cleanup.yml")), false);
   assert.equal(routine.jobs.routine.with.is_schedule, "${{ github.event_name == 'schedule' }}");
   assert.match(routine.jobs.routine.with.routine, /'labels-sync'/);
   assert.ok(approval.on.workflow_run);
