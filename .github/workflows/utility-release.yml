@@ -1,0 +1,240 @@
+name: Utility Release [Reusable]
+
+on:
+  workflow_call:
+    inputs:
+      initial_version:
+        description: Semantic version baseline before the first utility release
+        required: false
+        type: string
+        default: "0.0.0"
+      package_name:
+        description: Stable name used for the release archive
+        required: true
+        type: string
+      package_files:
+        description: Newline-separated tracked files to include in the release archive
+        required: true
+        type: string
+      archive_format:
+        description: Archive format for the package (tar.gz or zip)
+        required: false
+        type: string
+        default: tar.gz
+      dry_run:
+        description: Calculate a version without creating a tag or release
+        required: false
+        type: boolean
+        default: false
+      release_tag:
+        description: Existing stable tag to resume a release after a failed publication
+        required: false
+        type: string
+        default: ""
+    secrets:
+      repository_operator:
+        description: bedatty-bot token with permission to create tags and releases
+        required: true
+    outputs:
+      has_release:
+        description: Whether a new utility release was published
+        value: ${{ jobs.manual_tag.outputs.has_release == 'true' && 'true' || jobs.tag.outputs.has_release }}
+      new_tag:
+        description: Semantic version tag calculated for the release
+        value: ${{ jobs.manual_tag.outputs.new_tag || jobs.tag.outputs.new_tag }}
+
+permissions:
+  contents: read
+
+jobs:
+  tag:
+    name: Calculate semantic version tag
+    if: inputs.release_tag == ''
+    permissions:
+      contents: read
+    uses: Bedatty-Engineering/modules-hub/.github/workflows/go-binary-tag.yml@tier-1
+    with:
+      initial_version: ${{ inputs.initial_version }}
+      dry_run: ${{ inputs.dry_run }}
+    secrets:
+      repository_operator: ${{ secrets.repository_operator }}
+
+  manual_tag:
+    name: Validate release retry tag
+    if: inputs.release_tag != ''
+    runs-on: ${{ vars.PUBLIC_RUNNERS || vars.GENERAL_RUNNERS || vars.FALLBACK_RUNNERS || 'ubuntu-latest' }}
+    timeout-minutes: 5
+    permissions:
+      contents: read
+    outputs:
+      has_release: ${{ steps.validate.outputs.has_release }}
+      new_tag: ${{ steps.validate.outputs.new_tag }}
+    steps:
+      - name: Checkout main history
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          ref: ${{ github.sha }}
+          persist-credentials: false
+
+      - name: Verify stable release tag
+        id: validate
+        env:
+          RELEASE_TAG: ${{ inputs.release_tag }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          if [[ ! "$RELEASE_TAG" =~ ^v[0-9]+\.[0-9]+\.[0-9]+$ ]]; then
+            echo "::error::release_tag must be a stable semantic version such as v1.2.3."
+            exit 1
+          fi
+          git fetch --tags origin
+          release_commit="$(git rev-parse "$RELEASE_TAG^{commit}")"
+          main_commit="$(git rev-parse origin/main)"
+          if ! git merge-base --is-ancestor "$release_commit" "$main_commit"; then
+            echo "::error::release_tag must point to a commit already contained in main."
+            exit 1
+          fi
+          echo "has_release=true" >> "$GITHUB_OUTPUT"
+          echo "new_tag=$RELEASE_TAG" >> "$GITHUB_OUTPUT"
+
+  publish:
+    name: Package and publish utility release
+    needs: [tag, manual_tag]
+    if: (needs.tag.outputs.has_release == 'true' || needs.manual_tag.outputs.has_release == 'true') && !inputs.dry_run
+    runs-on: ${{ vars.PUBLIC_RUNNERS || vars.GENERAL_RUNNERS || vars.FALLBACK_RUNNERS || 'ubuntu-latest' }}
+    timeout-minutes: 15
+    concurrency:
+      group: utility-release-${{ github.repository }}-main
+      cancel-in-progress: false
+    environment: stable
+    permissions:
+      contents: write
+    steps:
+      - name: Verify release bot credentials
+        env:
+          GH_TOKEN: ${{ secrets.repository_operator }}
+          GH_REPO: ${{ github.repository }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          if [[ -z "$GH_TOKEN" ]]; then
+            echo "::error::repository_operator is required to publish utility releases."
+            exit 1
+          fi
+          login="$(gh api user --jq '.login')"
+          if [[ "$login" != "bedatty-bot" ]]; then
+            echo "::error::repository_operator must authenticate as bedatty-bot (got $login)."
+            exit 1
+          fi
+          can_push="$(gh api "repos/$GH_REPO" --jq '.permissions.push // false')"
+          if [[ "$can_push" != "true" ]]; then
+            echo "::error::bedatty-bot needs repository push permission to publish releases."
+            exit 1
+          fi
+
+      - name: Checkout release tag
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          ref: ${{ needs.tag.outputs.new_tag }}
+          token: ${{ secrets.repository_operator }}
+          persist-credentials: false
+
+      - name: Package tracked utility files
+        id: package
+        env:
+          PACKAGE_NAME: ${{ inputs.package_name }}
+          PACKAGE_FILES: ${{ inputs.package_files }}
+          ARCHIVE_FORMAT: ${{ inputs.archive_format }}
+        shell: bash
+        run: |
+          set -euo pipefail
+
+          if [[ ! "$PACKAGE_NAME" =~ ^[A-Za-z0-9][A-Za-z0-9._-]*$ ]]; then
+            echo "::error::package_name must contain only letters, numbers, dots, underscores, or hyphens."
+            exit 1
+          fi
+          if [[ "$ARCHIVE_FORMAT" != "tar.gz" && "$ARCHIVE_FORMAT" != "zip" ]]; then
+            echo "::error::archive_format must be tar.gz or zip."
+            exit 1
+          fi
+
+          mkdir -p dist
+          manifest="$RUNNER_TEMP/utility-package-files.txt"
+          : > "$manifest"
+          count=0
+          while IFS= read -r path; do
+            [[ -z "$path" ]] && continue
+            if [[ "$path" == /* || "$path" == -* || "/$path/" == *"/../"* || ! "$path" =~ ^[A-Za-z0-9._/-]+$ ]]; then
+              echo "::error::Invalid package file path: $path"
+              exit 1
+            fi
+            if [[ ! -f "$path" ]] || ! git ls-files --error-unmatch -- "$path" >/dev/null 2>&1; then
+              echo "::error::Package file must be a tracked file in the release tag: $path"
+              exit 1
+            fi
+            printf '%s\n' "$path" >> "$manifest"
+            count=$((count + 1))
+          done <<< "$PACKAGE_FILES"
+
+          if [[ "$count" -eq 0 ]]; then
+            echo "::error::package_files must include at least one tracked file."
+            exit 1
+          fi
+
+          archive="dist/$PACKAGE_NAME.$ARCHIVE_FORMAT"
+          if [[ "$ARCHIVE_FORMAT" == "tar.gz" ]]; then
+            tar -czf "$archive" --files-from "$manifest"
+          else
+            zip -q -r "$archive" -@ < "$manifest"
+          fi
+          checksum="dist/checksums.txt"
+          (cd dist && sha256sum "$(basename "$archive")" > "$(basename "$checksum")")
+          echo "archive=$archive" >> "$GITHUB_OUTPUT"
+          echo "checksum=$checksum" >> "$GITHUB_OUTPUT"
+
+      - name: Publish immutable GitHub release
+        env:
+          GH_TOKEN: ${{ secrets.repository_operator }}
+          GH_REPO: ${{ github.repository }}
+          RELEASE_TAG: ${{ inputs.release_tag || needs.tag.outputs.new_tag }}
+          ARCHIVE_PATH: ${{ steps.package.outputs.archive }}
+          CHECKSUM_PATH: ${{ steps.package.outputs.checksum }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          archive_name="$(basename "$ARCHIVE_PATH")"
+          checksum_name="$(basename "$CHECKSUM_PATH")"
+
+          release_json="$RUNNER_TEMP/utility-release.json"
+          if gh release view "$RELEASE_TAG" --repo "$GH_REPO" --json id,isDraft,assets > "$release_json" 2>/dev/null; then
+            is_draft="$(jq -r '.isDraft' "$release_json")"
+            release_id="$(jq -r '.id' "$release_json")"
+            assets="$(jq -c '[.assets[].name]' "$release_json")"
+            if [[ "$is_draft" == "false" ]]; then
+              if jq -e --arg archive "$archive_name" --arg checksum "$checksum_name" \
+                'index($archive) != null and index($checksum) != null' <<< "$assets" >/dev/null; then
+                echo "Release $RELEASE_TAG already has its package and checksum assets."
+                exit 0
+              fi
+              echo "::error::Published release $RELEASE_TAG is missing its package assets; refusing to mutate it."
+              exit 1
+            fi
+          else
+            gh release create "$RELEASE_TAG" \
+              --repo "$GH_REPO" \
+              --title "$RELEASE_TAG" \
+              --generate-notes \
+              --verify-tag \
+              --draft
+            release_id="$(gh release view "$RELEASE_TAG" --repo "$GH_REPO" --json id --jq '.id')"
+          fi
+
+          gh release upload "$RELEASE_TAG" "$ARCHIVE_PATH" "$CHECKSUM_PATH" \
+            --repo "$GH_REPO" \
+            --clobber
+          gh api "repos/$GH_REPO/releases/$release_id" \
+            --method PATCH \
+            --field draft=false \
+            --field make_latest=true
