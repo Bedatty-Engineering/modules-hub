@@ -26,6 +26,11 @@ repository-specific labels absent from that file. Slack issue cards are excluded
 because they require separate Slack credentials and are unrelated to repository
 maintenance.
 
+Callers may also set `repository_description` to keep the repository's GitHub
+description aligned with its README. The workflow skips the API update when the
+description already matches and rejects values longer than GitHub's 350-character
+limit. This input requires `REPOSITORY_OPERATOR` authenticated as `bedatty-bot`.
+
 ## Caller workflow
 
 Keep event triggers in the consuming repository and call this workflow from
@@ -62,6 +67,7 @@ jobs:
       routine: ${{ github.event_name == 'push' && 'labels-sync' || inputs.routine || 'all' }}
       dry_run: ${{ github.event_name == 'workflow_dispatch' && inputs.dry_run || false }}
       is_schedule: ${{ github.event_name == 'schedule' }}
+      repository_description: "A concise repository description maintained with the shared routine."
       protected_branches: "main,master,dev,stg,develop,release/*,release-candidate,hotfix/*,tier-*"
     secrets:
       REPOSITORY_OPERATOR: ${{ secrets.REPOSITORY_OPERATOR }}
@@ -117,6 +123,7 @@ branch-cleanup composite. Branch and workflow-run cleanup use the scoped
 | `issue_days_before_stale` | number | `30` | Issue inactivity window before the stale label. |
 | `issue_days_before_close` | number | `7` | Wait after the stale label before closing. |
 | `workflow_runs_retention_days` | number | `45` | Retention window for workflow runs. |
+| `repository_description` | string | empty | Desired GitHub repository description. Empty skips the update; non-empty values are checked and applied as `bedatty-bot`. |
 
 Label synchronization and stale PR/issue activity use the optional
 `REPOSITORY_OPERATOR` secret when configured so automated changes are authored
