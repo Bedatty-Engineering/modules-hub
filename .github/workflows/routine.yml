@@ -4,7 +4,9 @@ on:
   workflow_call:
     inputs:
       routine:
-        description: Routine to run (all, branch-cleanup-stale, stale-pr, stale-issue, labels-sync, workflow-runs-cleanup)
+        description: >-
+          Routine to run (all, branch-cleanup-stale, stale-pr, stale-issue,
+          labels-sync, workflow-runs-cleanup)
         required: false
         type: string
         default: all
@@ -90,47 +92,90 @@ on:
         default: ""
     secrets:
       REPOSITORY_OPERATOR:
-        description: Optional bedatty-bot token for repository settings and maintenance activity
-        required: false
+        description: Required bot token for every repository maintenance routine
+        required: true
 
 permissions:
   contents: read
 
 jobs:
+  verify-repository-operator:
+    name: Verify repository operator
+    runs-on: ${{ vars.GENERAL_RUNNERS || vars.FALLBACK_RUNNERS || 'ubuntu-latest' }}
+    timeout-minutes: 5
+    permissions:
+      contents: read
+    steps:
+      - name: Confirm token identity
+        shell: bash
+        env:
+          GH_TOKEN: ${{ secrets.REPOSITORY_OPERATOR }}
+          EXPECTED_LOGIN: bedatty-bot
+        run: |
+          set -euo pipefail
+
+          if [[ -z "$GH_TOKEN" ]]; then
+            echo "::error::REPOSITORY_OPERATOR is required for repository routines."
+            exit 1
+          fi
+
+          actual_login="$(gh api user --jq '.login')"
+          if [[ "$actual_login" != "$EXPECTED_LOGIN" ]]; then
+            echo "::error::REPOSITORY_OPERATOR must authenticate as ${EXPECTED_LOGIN} (got ${actual_login})."
+            exit 1
+          fi
+
+          echo "Verified repository operator: ${EXPECTED_LOGIN}."
+
   merged-branch:
     name: Delete merged branch
     if: inputs.merged_branch != ''
+    needs: verify-repository-operator
+    runs-on: ${{ vars.GENERAL_RUNNERS || vars.FALLBACK_RUNNERS || 'ubuntu-latest' }}
+    timeout-minutes: 10
     permissions:
-      contents: write
+      contents: read
       pull-requests: read
-    uses: LerianStudio/shared-workflows-public/.github/workflows/branch-cleanup.yml@1b8fe635dab7a326509b53e69ba39eb012c469d9
-    with:
-      merged_branch: ${{ inputs.merged_branch }}
-      protected_branches: ${{ inputs.protected_branches }}
-      dry_run: ${{ inputs.dry_run }}
+    steps:
+      - name: Delete merged branch
+        uses: LerianStudio/shared-workflows-public/src/config/branch-cleanup@1b8fe635dab7a326509b53e69ba39eb012c469d9
+        with:
+          github-token: ${{ secrets.REPOSITORY_OPERATOR }}
+          merged-branch: ${{ inputs.merged_branch }}
+          protected-branches: ${{ inputs.protected_branches }}
+          dry-run: ${{ inputs.dry_run }}
 
   stale-branches:
     name: Clean stale branches
     if: inputs.merged_branch == '' && (inputs.routine == 'all' || inputs.routine == 'branch-cleanup-stale')
+    needs: verify-repository-operator
+    runs-on: ${{ vars.GENERAL_RUNNERS || vars.FALLBACK_RUNNERS || 'ubuntu-latest' }}
+    timeout-minutes: 10
     permissions:
-      contents: write
+      contents: read
       pull-requests: read
-    uses: LerianStudio/shared-workflows-public/.github/workflows/branch-cleanup.yml@1b8fe635dab7a326509b53e69ba39eb012c469d9
-    with:
-      stale_days: ${{ inputs.branch_stale_days }}
-      protected_branches: ${{ inputs.protected_branches }}
-      dry_run: ${{ inputs.dry_run }}
+    steps:
+      - name: Clean stale branches
+        uses: LerianStudio/shared-workflows-public/src/config/branch-cleanup@1b8fe635dab7a326509b53e69ba39eb012c469d9
+        with:
+          github-token: ${{ secrets.REPOSITORY_OPERATOR }}
+          stale-days: ${{ inputs.branch_stale_days }}
+          protected-branches: ${{ inputs.protected_branches }}
+          dry-run: ${{ inputs.dry_run }}
 
   stale-prs:
     name: Flag and close stale PRs
     if: inputs.merged_branch == '' && (inputs.routine == 'all' || inputs.routine == 'stale-pr')
+    needs: verify-repository-operator
     permissions:
-      pull-requests: write
+      pull-requests: read
     uses: LerianStudio/shared-workflows-public/.github/workflows/stale-pr.yml@1b8fe635dab7a326509b53e69ba39eb012c469d9
     with:
       days_before_stale: ${{ inputs.pr_days_before_stale }}
       days_before_close: ${{ inputs.pr_days_before_close }}
-      operations_per_run: ${{ inputs.is_schedule && inputs.pr_operations_per_run_schedule || inputs.pr_operations_per_run }}
+      operations_per_run: >-
+        ${{ inputs.is_schedule && inputs.pr_operations_per_run_schedule ||
+        inputs.pr_operations_per_run }}
       dry_run: ${{ inputs.dry_run }}
     secrets:
       MANAGE_TOKEN: ${{ secrets.REPOSITORY_OPERATOR }}
@@ -138,13 +183,16 @@ jobs:
   stale-issues:
     name: Flag and close stale issues
     if: inputs.merged_branch == '' && (inputs.routine == 'all' || inputs.routine == 'stale-issue')
+    needs: verify-repository-operator
     permissions:
-      issues: write
+      issues: read
     uses: LerianStudio/shared-workflows-public/.github/workflows/stale-issue.yml@1b8fe635dab7a326509b53e69ba39eb012c469d9
     with:
       days_before_stale: ${{ inputs.issue_days_before_stale }}
       days_before_close: ${{ inputs.issue_days_before_close }}
-      operations_per_run: ${{ inputs.is_schedule && inputs.issue_operations_per_run_schedule || inputs.issue_operations_per_run }}
+      operations_per_run: >-
+        ${{ inputs.is_schedule && inputs.issue_operations_per_run_schedule ||
+        inputs.issue_operations_per_run }}
       dry_run: ${{ inputs.dry_run }}
     secrets:
       MANAGE_TOKEN: ${{ secrets.REPOSITORY_OPERATOR }}
@@ -152,15 +200,16 @@ jobs:
   labels-sync:
     name: Sync repository labels
     if: inputs.merged_branch == '' && (inputs.routine == 'all' || inputs.routine == 'labels-sync')
+    needs: verify-repository-operator
     permissions:
       contents: read
-      issues: write
+      issues: read
     runs-on: ${{ vars.GENERAL_RUNNERS || vars.FALLBACK_RUNNERS || 'ubuntu-latest' }}
     steps:
       - name: Sync labels from repository configuration
         uses: LerianStudio/shared-workflows-public/src/config/labels-sync@1b8fe635dab7a326509b53e69ba39eb012c469d9
         with:
-          github-token: ${{ secrets.REPOSITORY_OPERATOR || github.token }}
+          github-token: ${{ secrets.REPOSITORY_OPERATOR }}
           config: .github/labels.yml
           dry-run: ${{ inputs.dry_run }}
           skip-delete: ${{ inputs.labels_sync_skip_delete }}
@@ -168,6 +217,7 @@ jobs:
   repository-description:
     name: Update repository description
     if: inputs.repository_description != ''
+    needs: verify-repository-operator
     runs-on: ${{ vars.GENERAL_RUNNERS || vars.FALLBACK_RUNNERS || 'ubuntu-latest' }}
     timeout-minutes: 5
     permissions:
@@ -210,9 +260,15 @@ jobs:
   workflow-runs:
     name: Delete old workflow runs
     if: inputs.merged_branch == '' && (inputs.routine == 'all' || inputs.routine == 'workflow-runs-cleanup')
+    needs: verify-repository-operator
     permissions:
-      actions: write
-    uses: LerianStudio/shared-workflows-public/.github/workflows/workflow-runs-cleanup.yml@1b8fe635dab7a326509b53e69ba39eb012c469d9
-    with:
-      retention_days: ${{ inputs.workflow_runs_retention_days }}
-      dry_run: ${{ inputs.dry_run }}
+      actions: read
+    runs-on: ${{ vars.GENERAL_RUNNERS || vars.FALLBACK_RUNNERS || 'ubuntu-latest' }}
+    timeout-minutes: 10
+    steps:
+      - name: Delete old workflow runs
+        uses: LerianStudio/shared-workflows-public/src/config/workflow-runs-cleanup@1b8fe635dab7a326509b53e69ba39eb012c469d9
+        with:
+          github-token: ${{ secrets.REPOSITORY_OPERATOR }}
+          retention-days: ${{ inputs.workflow_runs_retention_days }}
+          dry-run: ${{ inputs.dry_run }}
