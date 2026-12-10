@@ -2,7 +2,7 @@ name: Release
 
 on:
   push:
-    branches: [main, stg, dev]
+    branches: [main, dev]
 
 permissions:
   contents: write
@@ -35,9 +35,4 @@ jobs:
     if: github.ref_name == 'main' && needs.release.outputs.new_release_published == 'true'
     needs: release
     uses: ./.github/workflows/backmerge.yml
-    with:
-      source_branch: main
-      target_branch: dev
-      mode: direct-with-pr-fallback
-      pr_labels: backmerge
     secrets: inherit

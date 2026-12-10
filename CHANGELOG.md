@@ -1,3 +1,56 @@
+## [2.0.2](https://github.com/Bedatty-Engineering/modules-hub/compare/v2.0.1...v2.0.2) (2026-12-10)
+
+### 🐛 Fixes
+
+* **config:** remove stg from modules-hub releases — by &#64;bedatty ([b4ad1c2](https://github.com/Bedatty-Engineering/modules-hub/commit/b4ad1c2f0c2a6803f2e20c0fa80a39cad67fe320))
+* **config:** remove stg from modules-hub releases ([#163](https://github.com/Bedatty-Engineering/modules-hub/issues/163)) — by &#64;bedatty ([1041e0f](https://github.com/Bedatty-Engineering/modules-hub/commit/1041e0f0646917f83de6fac6e401dcdaf4ca5419))
+
+## [2.0.1](https://github.com/Bedatty-Engineering/modules-hub/compare/v2.0.0...v2.0.1) (2026-12-10)
+
+### 🐛 Fixes
+
+* **config:** grant stale routines write permissions — by &#64;bedatty ([b8dcd9c](https://github.com/Bedatty-Engineering/modules-hub/commit/b8dcd9c11814c57df6f41137488c7b27568093fb))
+* **config:** grant write permissions to stale routines ([#162](https://github.com/Bedatty-Engineering/modules-hub/issues/162)) — by &#64;bedatty ([7743818](https://github.com/Bedatty-Engineering/modules-hub/commit/7743818cbc76653229960e6bcd61b60e23344156))
+
+## [2.0.0](https://github.com/Bedatty-Engineering/modules-hub/compare/v1.13.0...v2.0.0) (2026-12-10)
+
+### ⚠ BREAKING CHANGES
+
+* **config:** require bot identity for repository routines (#160)
+* **config:** callers must provide REPOSITORY_OPERATOR authenticated as
+[secure].
+
+### ✨ Features
+
+* **config:** require bot identity for repository routines ([c27744b](https://github.com/Bedatty-Engineering/modules-hub/commit/c27744b32c9cfe99a46a31a6033afc85481cafb6))
+* **config:** require bot identity for repository routines ([#160](https://github.com/Bedatty-Engineering/modules-hub/issues/160)) — by &#64;bedatty ([016b633](https://github.com/Bedatty-Engineering/modules-hub/commit/016b6333e18fa674d24d687a9eeadaf5d9d22c63))
+
+## [1.13.0](https://github.com/Bedatty-Engineering/modules-hub/compare/v1.12.1...v1.13.0) (2026-12-10)
+
+### ✨ Features
+
+* **config:** manage repository descriptions — by &#64;bedatty ([a6af57d](https://github.com/Bedatty-Engineering/modules-hub/commit/a6af57dfbfa9111da55d3a59b9b399aaa16a149b))
+* **config:** publish repository description routine ([#159](https://github.com/Bedatty-Engineering/modules-hub/issues/159)) — by &#64;bedatty ([8bc3dbe](https://github.com/Bedatty-Engineering/modules-hub/commit/8bc3dbef662c58da56c4947961515a157689ca74))
+
+### 📚 Documentation
+
+* **docs:** keep root README an overview — by &#64;bedatty ([7292df4](https://github.com/Bedatty-Engineering/modules-hub/commit/7292df43e6c408695a124e9d872d0692417cca6b))
+* **docs:** keep root README an overview ([#155](https://github.com/Bedatty-Engineering/modules-hub/issues/155)) — by &#64;bedatty ([7d7606c](https://github.com/Bedatty-Engineering/modules-hub/commit/7d7606c3f57424afb6fad03ed3828a1b9be05090))
+
+## [1.12.1](https://github.com/Bedatty-Engineering/modules-hub/compare/v1.12.0...v1.12.1) (2026-12-09)
+
+### 🐛 Fixes
+
+* **config:** allow changelog workflow tier promotion — by &#64;bedatty ([abb3fb9](https://github.com/Bedatty-Engineering/modules-hub/commit/abb3fb9e0d1b6df44639767ad469bc954d5e3026))
+* **config:** allow changelog workflow tier promotion ([#154](https://github.com/Bedatty-Engineering/modules-hub/issues/154)) — by &#64;bedatty ([ef57b60](https://github.com/Bedatty-Engineering/modules-hub/commit/ef57b6035c94d5cc0ca162abca3d07a824838c9d))
+
+## [1.12.0](https://github.com/Bedatty-Engineering/modules-hub/compare/v1.11.0...v1.12.0) (2026-12-09)
+
+### ✨ Features
+
+* **config:** add stable changelog workflow and guard backmerge — by &#64;bedatty ([a3a7751](https://github.com/Bedatty-Engineering/modules-hub/commit/a3a775160a2416ea85c8eb3cc599bc2c166bcf4a))
+* **config:** add stable changelog workflow and guard backmerge ([#153](https://github.com/Bedatty-Engineering/modules-hub/issues/153)) — by &#64;bedatty ([41f7e24](https://github.com/Bedatty-Engineering/modules-hub/commit/41f7e2488b80e859ec9750e46b4a1fcc5b5d49fd))
+
 ## [1.11.0](https://github.com/Bedatty-Engineering/modules-hub/compare/v1.10.4...v1.11.0) (2026-12-09)
 
 ### ✨ Features
