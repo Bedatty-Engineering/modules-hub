@@ -837,3 +837,7 @@ In `.github/dependabot.yml`, keep the header generic. Use `groups.patterns` to c
 
 - End the repository README with the shared Bedatty Engineering footer from [the organization README](https://github.com/Bedatty-Engineering/.github/blob/main/README.md). Keep it identical across repositories.
 - Do not add a separate `Credits` section just to repeat Bedatty Engineering ownership or maintainer attribution. Keep license and copyright notices in their own section.
+
+## Workflow naming
+
+- Use `self-*` only for this repository’s own workflow entrypoints. Consumer repositories call the shared routine from `.github/workflows/routine.yml` and name other workflows by purpose.

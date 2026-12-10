@@ -1,6 +1,8 @@
 name: Repository Routines
 
 on:
+  pull_request:
+    types: [closed]
   push:
     branches: [main]
     paths: [".github/labels.yml"]
@@ -32,11 +34,23 @@ permissions:
 
 jobs:
   routine:
+    if: github.event_name != 'pull_request'
     uses: ./.github/workflows/routine.yml
     with:
       routine: ${{ github.event_name == 'push' && 'labels-sync' || inputs.routine || 'all' }}
       dry_run: ${{ github.event_name == 'workflow_dispatch' && inputs.dry_run || false }}
       is_schedule: ${{ github.event_name == 'schedule' }}
+      protected_branches: "main,master,dev,stg,develop,release/*,release-candidate,hotfix/*,tier-*"
+    secrets:
+      REPOSITORY_OPERATOR: ${{ secrets.REPOSITORY_OPERATOR }}
+
+  merged-branch:
+    if: github.event_name == 'pull_request' && github.event.pull_request.merged == true
+    uses: ./.github/workflows/routine.yml
+    with:
+      routine: branch-cleanup-stale
+      dry_run: false
+      merged_branch: ${{ github.event.pull_request.head.ref }}
       protected_branches: "main,master,dev,stg,develop,release/*,release-candidate,hotfix/*,tier-*"
     secrets:
       REPOSITORY_OPERATOR: ${{ secrets.REPOSITORY_OPERATOR }}
