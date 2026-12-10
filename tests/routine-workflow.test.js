@@ -3,12 +3,12 @@ import { existsSync, readFileSync } from "node:fs";
 import path from "node:path";
 import test from "node:test";
 import { fileURLToPath } from "node:url";
-import yaml from "js-yaml";
+import { load } from "js-yaml";
 
 const repositoryRoot = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 
 function readYaml(relativePath) {
-  return yaml.load(readFileSync(path.join(repositoryRoot, relativePath), "utf8"), { filename: relativePath });
+  return load(readFileSync(path.join(repositoryRoot, relativePath), "utf8"), { filename: relativePath });
 }
 
 test("repository routine exposes documented maintenance inputs and bot secret", () => {
