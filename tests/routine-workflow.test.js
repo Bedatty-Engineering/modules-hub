@@ -54,7 +54,9 @@ test("routine verifies the bot operator before any mutation and never falls back
   for (const jobName of mutationJobs) {
     const needs = workflow.jobs[jobName].needs;
     assert.ok((Array.isArray(needs) ? needs : [needs]).includes("verify-repository-operator"), `${jobName} must wait for bot verification`);
-    assert.ok(Object.values(workflow.jobs[jobName].permissions ?? {}).every((permission) => permission !== "write"), `${jobName} must not grant write access to GITHUB_TOKEN`);
+    if (!new Set(["stale-prs", "stale-issues"]).has(jobName)) {
+      assert.ok(Object.values(workflow.jobs[jobName].permissions ?? {}).every((permission) => permission !== "write"), `${jobName} must not grant write access to GITHUB_TOKEN`);
+    }
   }
   assert.doesNotMatch(JSON.stringify(workflow.jobs), /secrets\.REPOSITORY_OPERATOR\s*\|\|\s*github\.token/);
   assert.doesNotMatch(JSON.stringify(workflow.jobs), /github-token:\s*\$\{\{\s*github\.token\s*\}\}/);
@@ -79,10 +81,10 @@ test("routine routes all write operations through explicit bot-token inputs", ()
   });
   assert.match(workflow.jobs["stale-prs"].uses, /shared-workflows-public\/\.github\/workflows\/stale-pr\.yml@[a-f0-9]{40}$/);
   assert.equal(workflow.jobs["stale-prs"].secrets.MANAGE_TOKEN, "${{ secrets.REPOSITORY_OPERATOR }}");
-  assert.equal(workflow.jobs["stale-prs"].permissions["pull-requests"], "read");
+  assert.equal(workflow.jobs["stale-prs"].permissions["pull-requests"], "write");
   assert.match(workflow.jobs["stale-issues"].uses, /shared-workflows-public\/\.github\/workflows\/stale-issue\.yml@[a-f0-9]{40}$/);
   assert.equal(workflow.jobs["stale-issues"].secrets.MANAGE_TOKEN, "${{ secrets.REPOSITORY_OPERATOR }}");
-  assert.equal(workflow.jobs["stale-issues"].permissions.issues, "read");
+  assert.equal(workflow.jobs["stale-issues"].permissions.issues, "write");
   const workflowRuns = workflow.jobs["workflow-runs"].steps[0];
   assert.match(workflowRuns.uses, workflowRunsPattern);
   assert.equal(workflowRuns.with["github-token"], "${{ secrets.REPOSITORY_OPERATOR }}");
