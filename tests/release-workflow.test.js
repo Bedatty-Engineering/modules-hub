@@ -58,6 +58,27 @@ test("binary publisher keeps the old default and can build the calculated tag", 
   assert.match(checkout.with.ref, /inputs\.dry_run/);
 });
 
+test("semantic release optionally builds the caller before creating a tag", () => {
+  const workflow = readYaml(".github/workflows/release.yml");
+  const contract = workflow.on.workflow_call;
+  const build = workflow.jobs.build;
+  const release = workflow.jobs.release;
+
+  assert.equal(contract.inputs.enable_node_build.type, "boolean");
+  assert.equal(contract.inputs.enable_node_build.default, false);
+  assert.equal(contract.inputs.node_version.default, "lts/*");
+  assert.equal(build.if.includes("inputs.enable_node_build"), true);
+  assert.equal(build.permissions.contents, "read");
+  assert.equal(build.steps.find((step) => step.name === "Checkout release commit").with["persist-credentials"], false);
+  assert.match(build.steps.find((step) => step.name === "🟢 Set up Node.js").uses, /actions\/setup-node@[0-9a-f]{40}$/);
+  assert.equal(build.steps.find((step) => step.name === "📦 Install dependencies").run, "npm ci");
+  assert.equal(build.steps.find((step) => step.name === "🏗️ Build project").run, "npm run build");
+  assert.equal(release.needs, "build");
+  assert.match(release.if, /needs\.build\.result == 'success'/);
+  assert.match(release.if, /needs\.build\.result == 'skipped'/);
+  assert.match(release.if, /"main","stg","dev"/);
+});
+
 test("modules-hub self releases use dev alpha and main stable only", () => {
   const config = readFileSync(path.join(repositoryRoot, "release.config.js"), "utf8");
   const release = readYaml(".github/workflows/self-release.yml");

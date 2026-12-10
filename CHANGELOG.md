@@ -1,3 +1,9 @@
+## [2.2.0](https://github.com/Bedatty-Engineering/modules-hub/compare/v2.1.3...v2.2.0) (2026-12-10)
+
+### ✨ Features
+
+* **config:** add optional Node build before releases ([#175](https://github.com/Bedatty-Engineering/modules-hub/issues/175)) — by &#64;bedatty ([057e8d4](https://github.com/Bedatty-Engineering/modules-hub/commit/057e8d4d94024d96ff4bcca33fde5c08476bad6b))
+
 ## [2.1.3](https://github.com/Bedatty-Engineering/modules-hub/compare/v2.1.2...v2.1.3) (2026-12-10)
 
 ### 🐛 Fixes
