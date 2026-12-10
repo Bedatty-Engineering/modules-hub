@@ -1,3 +1,9 @@
+## [2.1.3](https://github.com/Bedatty-Engineering/modules-hub/compare/v2.1.2...v2.1.3) (2026-12-10)
+
+### 🐛 Fixes
+
+* **config:** locate utility drafts before publishing ([#174](https://github.com/Bedatty-Engineering/modules-hub/issues/174)) — by &#64;bedatty ([5b33f9b](https://github.com/Bedatty-Engineering/modules-hub/commit/5b33f9bb51a27b76671d5ce5579b8f9b173fc2e3))
+
 ## [2.1.2](https://github.com/Bedatty-Engineering/modules-hub/compare/v2.1.1...v2.1.2) (2026-12-10)
 
 ### 🐛 Fixes
