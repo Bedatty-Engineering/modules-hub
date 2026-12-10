@@ -25,6 +25,8 @@ test("repository routine exposes documented maintenance inputs and bot secret", 
   assert.equal(contract.inputs.workflow_runs_retention_days.default, 45);
   assert.equal(contract.inputs.labels_sync_skip_delete.default, true);
   assert.equal(contract.inputs.is_schedule.default, false);
+  assert.equal(contract.inputs.repository_description.type, "string");
+  assert.equal(contract.inputs.repository_description.default, "");
   assert.equal(contract.secrets.REPOSITORY_OPERATOR.required, false);
   assert.ok(existsSync(path.join(repositoryRoot, "docs/routine.md")));
   assert.ok(existsSync(path.join(repositoryRoot, ".github/labels.yml")));
@@ -48,6 +50,16 @@ test("routine delegates cleanup to the public reusable workflows with least-priv
   assert.equal(workflow.jobs["labels-sync"].steps[0].with["skip-delete"], "${{ inputs.labels_sync_skip_delete }}");
   assert.equal(workflow.jobs["labels-sync"].permissions.issues, "write");
   assert.match(workflow.jobs["labels-sync"].if, /inputs\.routine == 'labels-sync'/);
+  assert.equal(workflow.jobs["repository-description"].if, "inputs.repository_description != ''");
+  assert.equal(workflow.jobs["repository-description"].permissions.contents, "read");
+  const descriptionSteps = workflow.jobs["repository-description"].steps;
+  assert.equal(descriptionSteps[0].env.GH_TOKEN, "${{ secrets.REPOSITORY_OPERATOR }}");
+  assert.equal(descriptionSteps[0].env.REPOSITORY_DESCRIPTION, "${{ inputs.repository_description }}");
+  assert.match(descriptionSteps[0].run, /gh api user --jq '\.login'/);
+  assert.match(descriptionSteps[0].run, /bedatty-bot/);
+  assert.match(descriptionSteps[0].run, /350/);
+  assert.match(descriptionSteps[0].run, /gh api --method PATCH/);
+  assert.match(descriptionSteps[0].run, /already matches/);
   assert.doesNotMatch(JSON.stringify(workflow), /issue-card/);
   assert.equal(workflow.jobs["merged-branch"].if, "inputs.merged_branch != ''");
   assert.match(workflow.jobs["stale-branches"].if, /inputs\.merged_branch == ''/);
