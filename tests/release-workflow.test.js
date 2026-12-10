@@ -3,13 +3,13 @@ import { existsSync, readFileSync, readdirSync } from "node:fs";
 import path from "node:path";
 import test from "node:test";
 import { fileURLToPath } from "node:url";
-import yaml from "js-yaml";
+import { load } from "js-yaml";
 
 const repositoryRoot = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 
 function readYaml(relativePath) {
   const absolutePath = path.join(repositoryRoot, relativePath);
-  return yaml.load(readFileSync(absolutePath, "utf8"), { filename: relativePath });
+  return load(readFileSync(absolutePath, "utf8"), { filename: relativePath });
 }
 
 function actionFiles(directory) {
@@ -94,7 +94,7 @@ test("every composite has metadata, steps, and its companion README", async (t) 
   for (const absolutePath of files) {
     const relativePath = path.relative(repositoryRoot, absolutePath);
     await t.test(relativePath, () => {
-      const action = yaml.load(readFileSync(absolutePath, "utf8"), { filename: relativePath });
+      const action = load(readFileSync(absolutePath, "utf8"), { filename: relativePath });
       assert.match(action.name, /\[composite\]$/);
       assert.equal(action.runs.using, "composite");
       assert.ok(Array.isArray(action.runs.steps) && action.runs.steps.length > 0);
