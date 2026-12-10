@@ -1,3 +1,10 @@
+## [2.0.1](https://github.com/Bedatty-Engineering/modules-hub/compare/v2.0.0...v2.0.1) (2026-12-10)
+
+### 🐛 Fixes
+
+* **config:** grant stale routines write permissions — by &#64;bedatty ([b8dcd9c](https://github.com/Bedatty-Engineering/modules-hub/commit/b8dcd9c11814c57df6f41137488c7b27568093fb))
+* **config:** grant write permissions to stale routines ([#162](https://github.com/Bedatty-Engineering/modules-hub/issues/162)) — by &#64;bedatty ([7743818](https://github.com/Bedatty-Engineering/modules-hub/commit/7743818cbc76653229960e6bcd61b60e23344156))
+
 ## [2.0.0](https://github.com/Bedatty-Engineering/modules-hub/compare/v1.13.0...v2.0.0) (2026-12-10)
 
 ### ⚠ BREAKING CHANGES
