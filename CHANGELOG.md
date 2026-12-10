@@ -1,3 +1,9 @@
+## [2.1.1](https://github.com/Bedatty-Engineering/modules-hub/compare/v2.1.0...v2.1.1) (2026-12-10)
+
+### 🐛 Fixes
+
+* **config:** allow utility release after skipped producer ([#172](https://github.com/Bedatty-Engineering/modules-hub/issues/172)) — by &#64;bedatty ([4b64a1b](https://github.com/Bedatty-Engineering/modules-hub/commit/4b64a1b1f68426833e9adc7a5f6d1f9527ee6d9e))
+
 ## [2.1.0](https://github.com/Bedatty-Engineering/modules-hub/compare/v2.0.2...v2.1.0) (2026-12-10)
 
 ### ✨ Features
