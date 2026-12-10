@@ -167,7 +167,6 @@ const githubPlugin = "@semantic-release/github";
 export default {
   branches: [
     { name: "main", channel: "latest" },
-    { name: "stg", prerelease: "beta" },
     { name: "dev", prerelease: "alpha" },
   ],
   plugins: [
