@@ -50,11 +50,11 @@ test("utility release has a typed package contract and bot-only publication", ()
   assert.match(packageStep.run, /git ls-files --error-unmatch/);
   assert.match(packageStep.run, /sha256sum/);
   const releaseStep = publish.steps.find((step) => step.name === "Publish immutable GitHub release");
-  assert.match(releaseStep.run, /repos\/\$GH_REPO\/releases\/tags\/\$RELEASE_TAG/);
-  assert.match(releaseStep.run, /gh api "\$release_endpoint"/);
-  assert.match(releaseStep.run, /gh release create/);
-  assert.match(releaseStep.run, /--generate-notes/);
-  assert.match(releaseStep.run, /--verify-tag/);
+  assert.match(releaseStep.run, /gh api --paginate "repos\/\$GH_REPO\/releases\?per_page=100"/);
+  assert.match(releaseStep.run, /select\(\.tag_name == \$tag\)/);
+  assert.match(releaseStep.run, /--method POST "repos\/\$GH_REPO\/releases"/);
+  assert.match(releaseStep.run, /--field generate_release_notes=true/);
+  assert.match(releaseStep.run, /--field draft=true/);
   assert.match(releaseStep.run, /gh release upload/);
   assert.match(releaseStep.run, /draft=false/);
   assert.match(releaseStep.run, /already has its package and checksum assets/);
