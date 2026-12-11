@@ -35,10 +35,10 @@ release body or `CHANGELOG.md` release entry to normalize.
 
 ### Epic 1.1: Preserve exact release-note formatting
 
-**Goal:** Stable release bodies and changelogs use the same formatter output, with visible raw `@username` credits and no duplicate sections.
+**Goal:** Stable release bodies and changelogs use the same formatter output, with emoji categories, scoped pull request links, visible raw `@username` credits, and no duplicate sections.
 **Scope:** release-note generation and normalization in `release.config.js`, `composite/config/update-changelog`, `.github/workflows/update-changelog.yml`, contract tests, and caller documentation.
 **Dependencies:** none
-**Done when:** the reusable workflow updates the release body through REST without escaping `@`, keeps changelog updates idempotent, and contract tests cover the API update path and literal credit format.
+**Done when:** the reusable workflow normalizes both supported release-note inputs, updates the release body through REST without escaping `@`, keeps changelog updates idempotent, and contract tests cover credits and duplicate removal.
 **Status:** In progress
 
 #### Task 1.1.1: Normalize raw credits and redundant contributor sections
@@ -66,3 +66,17 @@ release body or `CHANGELOG.md` release entry to normalize.
 CI uses a clean `npm ci`, which exposed one remaining default import of `js-yaml` in `tests/utility-release-workflow.test.js`. That test now uses the package's named `load` export, matching the other contract tests.
 
 **Done when:** literal `by @username` reaches GitHub without HTML entity escaping, redundant contributor sections are absent, and contract tests prevent regression.
+
+#### Task 1.1.2: Normalize standard conventional-changelog output
+
+- [ ] Map standard headings such as `Bug Fixes` to the shared emoji categories.
+- [ ] Resolve a missing contributor credit from the linked commit using the existing bot token.
+- [ ] Collapse repeated scope/subject bullets and keep their distinct contributor credits once.
+- [ ] Preserve the compare URL from an existing linked version heading.
+- [x] Backfill the current `amatoken` stable release using the exact generated format.
+
+**Context:** `amatoken` uses the standard `conventional-changelog` preset. Its stable release body reached `update-changelog.yml` with headings and linked commits, but no inline `by @username` text, so the existing parser left the body unformatted and repeated a PR merge commit.
+
+**Implementation:** Extend the existing composite parser rather than adding a new input or secret. Pass the already-required `REPOSITORY_OPERATOR` to the formatter step, cache commit-author lookups within one run, preserve the current REST PATCH path, and leave the bot's changelog commit behavior unchanged.
+
+**Verification:** Run the focused formatter fixture in the Node contract suite and the existing `npm test` suite; run `actionlint` and `git diff --check`.

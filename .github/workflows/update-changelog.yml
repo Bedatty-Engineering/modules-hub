@@ -1,6 +1,7 @@
+---
 name: Update Changelog [Reusable]
 
-on:
+"on":
   workflow_call:
     inputs:
       release_tag:
@@ -35,13 +36,15 @@ concurrency:
 jobs:
   update:
     name: Format stable release notes and update changelog
-    runs-on: ${{ vars.GENERAL_RUNNERS || vars.FALLBACK_RUNNERS || 'ubuntu-latest' }}
+    runs-on: >-
+      ${{ vars.GENERAL_RUNNERS || vars.FALLBACK_RUNNERS || 'ubuntu-latest' }}
     timeout-minutes: 10
     permissions:
       contents: write
     steps:
       - name: Check out the default branch
-        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        uses: >-
+          actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
         with:
           ref: main
           fetch-depth: 0
@@ -57,23 +60,28 @@ jobs:
           set -euo pipefail
           login="$(gh api user --jq '.login')"
           if [[ "$login" != "bedatty-bot" ]]; then
-            echo "::error::REPOSITORY_OPERATOR must authenticate as bedatty-bot (got $login)."
+            message="REPOSITORY_OPERATOR must authenticate as bedatty-bot"
+            echo "::error::$message (got $login)."
             exit 1
           fi
-          can_push="$(gh api "repos/$GH_REPO" --jq '.permissions.push // false')"
+          can_push="$(gh api \
+            "repos/$GH_REPO" \
+            --jq '.permissions.push // false')"
           if [[ "$can_push" != "true" ]]; then
-            echo "::error::bedatty-bot needs repository push permission to update CHANGELOG.md."
+            echo "::error::bedatty-bot needs repository write permission."
             exit 1
           fi
 
       - name: Generate changelog entry
         id: changelog
-        uses: Bedatty-Engineering/modules-hub/composite/config/update-changelog@tier-1
+        uses: >-
+          Bedatty-Engineering/modules-hub/composite/config/update-changelog@v1
         with:
           release_tag: ${{ inputs.release_tag }}
           release_url: ${{ inputs.release_url }}
           release_date: ${{ inputs.release_date }}
           release_body: ${{ inputs.release_body }}
+          github-token: ${{ secrets.REPOSITORY_OPERATOR }}
 
       - name: Update published release notes
         env:
@@ -87,9 +95,13 @@ jobs:
           notes_file="$RUNNER_TEMP/release-notes.md"
           payload_file="$RUNNER_TEMP/release-payload.json"
           printf '%s\n' "$RELEASE_NOTES" > "$notes_file"
-          release_id="$(gh api "repos/$GH_REPO/releases/tags/$RELEASE_TAG" --jq '.id')"
+          release_id="$(gh api \
+            "repos/$GH_REPO/releases/tags/$RELEASE_TAG" \
+            --jq '.id')"
           jq -n --rawfile body "$notes_file" '{body: $body}' > "$payload_file"
-          gh api --method PATCH "repos/$GH_REPO/releases/$release_id" --input "$payload_file" >/dev/null
+          gh api --method PATCH \
+            "repos/$GH_REPO/releases/$release_id" \
+            --input "$payload_file" >/dev/null
 
       - name: Commit and push changelog as bedatty-bot
         if: steps.changelog.outputs.changed == 'true'
@@ -101,5 +113,6 @@ jobs:
           git config user.name "bedatty-bot"
           git config user.email "273480746+bedatty-bot@users.noreply.github.com"
           git add CHANGELOG.md
-          git commit -m "chore(release): update changelog for ${RELEASE_TAG} [skip ci]"
+          message="chore(release): update changelog [skip ci]"
+          git commit -m "$message"
           git push origin HEAD:main
