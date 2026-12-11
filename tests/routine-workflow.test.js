@@ -139,7 +139,8 @@ test("stable release changelog workflow requires the bot and commits idempotentl
   const action = readYaml("composite/config/update-changelog/action.yml");
 
   assert.equal(contract.inputs.release_tag.required, true);
-  assert.equal(contract.inputs.release_url.required, true);
+  assert.equal(contract.inputs.release_url.required, false);
+  assert.equal(contract.inputs.release_date.required, false);
   assert.equal(contract.inputs.release_body.required, false);
   assert.equal(contract.secrets.REPOSITORY_OPERATOR.required, true);
   assert.match(workflow.jobs.update.steps[0].uses, /^actions\/checkout@/);
