@@ -34,7 +34,7 @@ concurrency:
 
 jobs:
   update:
-    name: Update stable release changelog
+    name: Format stable release notes and update changelog
     runs-on: ${{ vars.GENERAL_RUNNERS || vars.FALLBACK_RUNNERS || 'ubuntu-latest' }}
     timeout-minutes: 10
     permissions:
@@ -74,6 +74,19 @@ jobs:
           release_url: ${{ inputs.release_url }}
           release_date: ${{ inputs.release_date }}
           release_body: ${{ inputs.release_body }}
+
+      - name: Update published release notes
+        env:
+          GH_TOKEN: ${{ secrets.REPOSITORY_OPERATOR }}
+          GH_REPO: ${{ github.repository }}
+          RELEASE_TAG: ${{ inputs.release_tag }}
+          RELEASE_NOTES: ${{ steps.changelog.outputs.release_notes }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          notes_file="$RUNNER_TEMP/release-notes.md"
+          printf '%s\n' "$RELEASE_NOTES" > "$notes_file"
+          gh release edit "$RELEASE_TAG" --repo "$GH_REPO" --notes-file "$notes_file"
 
       - name: Commit and push changelog as bedatty-bot
         if: steps.changelog.outputs.changed == 'true'
