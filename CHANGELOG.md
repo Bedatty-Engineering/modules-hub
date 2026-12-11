@@ -1,3 +1,10 @@
+## [2.4.3](https://github.com/Bedatty-Engineering/modules-hub/compare/v2.4.2...v2.4.3) (2026-12-11)
+
+### 🐛 Fixes
+
+* **config:** keep checkout ref comment out of action value — by @bedatty
+* **config:** repair stable changelog workflow action ref ([#192](https://github.com/Bedatty-Engineering/modules-hub/issues/192)) — by @bedatty
+
 ## [2.4.2](https://github.com/Bedatty-Engineering/modules-hub/compare/v2.4.1...v2.4.2) (2026-12-11)
 
 ### 🐛 Fixes
