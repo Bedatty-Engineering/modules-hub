@@ -1,3 +1,9 @@
+## [2.4.4](https://github.com/Bedatty-Engineering/modules-hub/compare/v2.4.3...v2.4.4) (2026-12-11)
+
+### 🐛 Fixes
+
+* **config:** add manual changelog release recovery ([#193](https://github.com/Bedatty-Engineering/modules-hub/issues/193)) — by @bedatty
+
 ## [2.4.3](https://github.com/Bedatty-Engineering/modules-hub/compare/v2.4.2...v2.4.3) (2026-12-11)
 
 ### 🐛 Fixes

@@ -76,6 +76,21 @@ test("stable changelog workflow updates the published release body", () => {
   assert.doesNotMatch(releaseNotes.run, /gh release edit/);
 });
 
+test("stable changelog workflow can repair a published release by manual dispatch", () => {
+  const workflow = readYaml(".github/workflows/update-changelog.yml");
+  const dispatch = workflow.on.workflow_dispatch;
+  const resolveRelease = workflow.jobs.update.steps.find(
+    (step) => step.name === "Resolve release details for manual dispatch",
+  );
+
+  assert.equal(dispatch.inputs.release_tag.required, true);
+  assert.equal(dispatch.inputs.release_tag.type, "string");
+  assert.equal(resolveRelease.if, "github.event_name == 'workflow_dispatch'");
+  assert.match(resolveRelease.run, /releases\/tags\/\$RELEASE_TAG/);
+  assert.match(resolveRelease.run, /published_at/);
+  assert.match(resolveRelease.run, /\.body \/\/ ""/);
+});
+
 test("changelog preset stays compatible with the installed release-notes writer", () => {
   const packageJson = JSON.parse(readFileSync(path.join(repositoryRoot, "package.json"), "utf8"));
   const dependabot = readYaml(".github/dependabot.yml");
