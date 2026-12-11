@@ -176,6 +176,37 @@ test("semantic release credits use literal usernames for the shared formatter", 
   assert.doesNotMatch(config, /by &#64;/);
 });
 
+test("modules-hub release notes omit commit hashes and deduplicate merge commits", async () => {
+  const config = (await import("../release.config.js")).default;
+  const generator = config.plugins.find(
+    ([name]) => name === "@semantic-release/release-notes-generator",
+  );
+  const writerOpts = generator[1].writerOpts;
+  const context = {
+    commitGroups: [
+      {
+        commits: [
+          {
+            scope: "release",
+            subject: "normalize conventional release notes — by @bedatty",
+          },
+          {
+            scope: "release",
+            subject:
+              "normalize conventional release notes ([#185](https://github.com/Bedatty-Engineering/modules-hub/issues/185)) — by @bedatty",
+          },
+        ],
+      },
+    ],
+  };
+
+  writerOpts.finalizeContext(context);
+
+  assert.doesNotMatch(writerOpts.commitPartial, /shortHash|commitUrlFormat/);
+  assert.equal(context.commitGroups[0].commits.length, 1);
+  assert.match(context.commitGroups[0].commits[0].subject, /\[#185\]/);
+});
+
 test("semantic release optionally builds the caller before creating a tag", () => {
   const workflow = readYaml(".github/workflows/release.yml");
   const contract = workflow.on.workflow_call;
