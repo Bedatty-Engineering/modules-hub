@@ -98,6 +98,7 @@ function deduplicateCommitGroups(context) {
       const byChange = new Map();
       for (const commit of group.commits) {
         const key = `${commit.scope || ""}:${(commit.subject || "")
+          .replace(/\s+— by @[A-Za-z0-9-]{1,39}\s*$/i, "")
           .replace(/\s+— by \[[^\]]+\]\(https:\/\/github\.com\/[^)]+\)\s*$/i, "")
           .replace(/\s*\(\[#\d+\]\([^)]*\)\)\s*$/, "")
           .replace(/\s*\(#\d+\)\s*$/, "")
@@ -142,6 +143,8 @@ const releaseNotesGenerator = [
     preset: "conventionalcommits",
     presetConfig: { types: changelogTypes },
     writerOpts: {
+      commitPartial:
+        "*{{#if scope}} **{{scope}}:**{{/if}} {{#if subject}}{{subject}}{{else}}{{header}}{{/if}}\n",
       transform: transformCommitWithContributor,
       finalizeContext: deduplicateCommitGroups,
     },
