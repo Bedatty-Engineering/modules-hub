@@ -1,3 +1,10 @@
+## [2.3.0](https://github.com/Bedatty-Engineering/modules-hub/compare/v2.2.0...v2.3.0) (2026-12-11)
+
+### ✨ Features
+
+* **release:** format GitHub release notes — by &#64;bedatty ([3b8467e](https://github.com/Bedatty-Engineering/modules-hub/commit/3b8467eab6e280b368361ac98e44277d2009f3a7))
+* **release:** format release notes like CHANGELOG ([#178](https://github.com/Bedatty-Engineering/modules-hub/issues/178)) — by &#64;bedatty ([c57a1da](https://github.com/Bedatty-Engineering/modules-hub/commit/c57a1da6be4ab04df577746869ca1bd41fbd165a))
+
 ## [2.2.0](https://github.com/Bedatty-Engineering/modules-hub/compare/v2.1.3...v2.2.0) (2026-12-10)
 
 ### ✨ Features
