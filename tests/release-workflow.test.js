@@ -73,6 +73,20 @@ test("stable changelog workflow updates the published release body", () => {
   assert.doesNotMatch(releaseNotes.run, /gh release edit/);
 });
 
+test("changelog preset stays compatible with the installed release-notes writer", () => {
+  const packageJson = JSON.parse(readFileSync(path.join(repositoryRoot, "package.json"), "utf8"));
+  const dependabot = readYaml(".github/dependabot.yml");
+  const npmUpdates = dependabot.updates.find((update) => update["package-ecosystem"] === "npm");
+
+  assert.match(packageJson.devDependencies["conventional-changelog-conventionalcommits"], /^\^9\./);
+  assert.ok(
+    npmUpdates.ignore.some((rule) =>
+      rule["dependency-name"] === "conventional-changelog-conventionalcommits" &&
+      rule["update-types"].includes("version-update:semver-major"),
+    ),
+  );
+});
+
 test("changelog composite exposes the styled release notes", () => {
   const action = readYaml("composite/config/update-changelog/action.yml");
 
