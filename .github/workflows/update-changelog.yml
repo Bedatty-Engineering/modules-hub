@@ -85,8 +85,11 @@ jobs:
         run: |
           set -euo pipefail
           notes_file="$RUNNER_TEMP/release-notes.md"
+          payload_file="$RUNNER_TEMP/release-payload.json"
           printf '%s\n' "$RELEASE_NOTES" > "$notes_file"
-          gh release edit "$RELEASE_TAG" --repo "$GH_REPO" --notes-file "$notes_file"
+          release_id="$(gh api "repos/$GH_REPO/releases/tags/$RELEASE_TAG" --jq '.id')"
+          jq -n --rawfile body "$notes_file" '{body: $body}' > "$payload_file"
+          gh api --method PATCH "repos/$GH_REPO/releases/$release_id" --input "$payload_file" >/dev/null
 
       - name: Commit and push changelog as bedatty-bot
         if: steps.changelog.outputs.changed == 'true'

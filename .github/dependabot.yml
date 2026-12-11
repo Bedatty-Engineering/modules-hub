@@ -87,6 +87,9 @@ updates:
     open-pull-requests-limit: 10
     reviewers:
       - "be-admin"
+    ignore:
+      - dependency-name: "conventional-changelog-conventionalcommits"
+        update-types: ["version-update:semver-major"]
     groups:
       npm-tooling:
         patterns:

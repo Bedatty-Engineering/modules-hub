@@ -3,6 +3,12 @@
 Call this reusable workflow when a stable GitHub Release is published. It adds
 the release tag, date, link, and published release notes to the top of
 `CHANGELOG.md`. Re-running a release event does not add a duplicate entry.
+It also replaces the published release body with the same formatted Markdown
+used in the changelog, including emoji category headings and per-change
+`by @username` credits. The workflow uses the GitHub Releases API so usernames
+remain literal mentions instead of being HTML-escaped. It removes redundant
+`Authors`, `Contributors`, and `New Contributors` sections after those credits
+are attached to individual changes.
 
 The workflow verifies that `REPOSITORY_OPERATOR` authenticates as
 `bedatty-bot` and has repository write access. The commit is authored by the bot
@@ -33,5 +39,7 @@ jobs:
       REPOSITORY_OPERATOR: ${{ secrets.REPOSITORY_OPERATOR }}
 ```
 
-Each repository should include an initial `CHANGELOG.md`; the reusable workflow
-creates a heading if the file is missing.
+Each stable release-producing repository should call this workflow from its
+`release` event and include an initial `CHANGELOG.md`; the reusable workflow
+creates a heading if the file is missing. Do not add a separate changelog
+workflow to a repository that already has this caller in its release workflow.
