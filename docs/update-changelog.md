@@ -6,7 +6,9 @@ the release tag, date, link, and published release notes to the top of
 It also replaces the published release body with the same formatted Markdown
 used in the changelog, including emoji category headings and per-change
 `by @username` credits. The workflow uses the GitHub Releases API so usernames
-remain literal mentions instead of being HTML-escaped.
+remain literal mentions instead of being HTML-escaped. It removes redundant
+`Authors`, `Contributors`, and `New Contributors` sections after those credits
+are attached to individual changes.
 
 The workflow verifies that `REPOSITORY_OPERATOR` authenticates as
 `bedatty-bot` and has repository write access. The commit is authored by the bot

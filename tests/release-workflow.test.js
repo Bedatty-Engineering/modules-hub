@@ -94,8 +94,17 @@ test("changelog composite exposes the styled release notes", () => {
   assert.match(action.outputs.release_notes.value, /steps\.generate\.outputs\.release_notes/);
   assert.match(action.runs.steps[0].run, /release_notes<<\{delimiter\}/);
   assert.match(action.runs.steps[0].run, /credit = f"by @\{author\}"/);
+  assert.match(action.runs.steps[0].run, /replace\("&#64;", "@"\)/);
+  assert.match(action.runs.steps[0].run, /authors\|contributors\|new contributors/);
   assert.match(action.runs.steps[0].run, /✨ Features/);
   assert.match(action.runs.steps[0].run, /🧹 Maintenance/);
+});
+
+test("semantic release credits use literal usernames for the shared formatter", () => {
+  const config = readFileSync(path.join(repositoryRoot, "release.config.js"), "utf8");
+
+  assert.match(config, /by @\$\{login\}/);
+  assert.doesNotMatch(config, /by &#64;/);
 });
 
 test("semantic release optionally builds the caller before creating a tag", () => {

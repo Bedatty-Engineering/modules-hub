@@ -36,26 +36,33 @@ release body or `CHANGELOG.md` release entry to normalize.
 ### Epic 1.1: Preserve exact release-note formatting
 
 **Goal:** Stable release bodies and changelogs use the same formatter output, with visible raw `@username` credits and no duplicate sections.
-**Scope:** `composite/config/update-changelog`, `.github/workflows/update-changelog.yml`, contract tests, and caller documentation.
+**Scope:** release-note generation and normalization in `release.config.js`, `composite/config/update-changelog`, `.github/workflows/update-changelog.yml`, contract tests, and caller documentation.
 **Dependencies:** none
 **Done when:** the reusable workflow updates the release body through REST without escaping `@`, keeps changelog updates idempotent, and contract tests cover the API update path and literal credit format.
 **Status:** In progress
 
-#### Task 1.1.1: Update the release body through GitHub REST
+#### Task 1.1.1: Normalize raw credits and redundant contributor sections
 
-- [ ] Done
+- [x] Generate literal `@username` credits in semantic-release notes.
+- [x] Normalize legacy `&#64;` credits and strip `Authors`, `Contributors`, and `New Contributors` blocks.
+- [x] Publish formatted release Markdown through GitHub REST PATCH.
+- [x] Fix clean-install ESM imports in the utility workflow contract test.
+- [ ] Promote the central workflow change through stable release and tiers.
 
-**Context:** `.github/workflows/update-changelog.yml` currently passes formatted notes to `gh release edit --notes-file`; existing releases created by that path contain `&#64;` instead of literal `@` in the API body. The formatter already produces a shared `release_notes` output and inserts stable entries into `CHANGELOG.md`.
+**Context:** The existing workflow used `gh release edit --notes-file`, and semantic-release generated escaped `&#64;` credits. Release bodies also retained redundant contributor sections.
 
-**Implementation vision:** Resolve the release ID by tag using `gh api`, write a JSON payload with `jq --rawfile` from the formatter output, then `PATCH` the release by ID with that payload. Keep the existing bot token, release tag and permissions. Extend contract coverage for REST PATCH, avoid `gh release edit`, and retain the formatter's current stable-only changelog/idempotency behavior.
+**Implementation vision:** Emit raw mentions from semantic-release; normalize both raw and escaped mentions in the shared action; strip contributor summary sections; resolve the release ID by tag using `gh api`; build a JSON payload with `jq --rawfile`; and PATCH the release by ID. Keep the bot token, release tag, permissions, stable-only behavior, and idempotency.
 
 **Files:**
 - Modify: `.github/workflows/update-changelog.yml`
+- Modify: `release.config.js`
+- Modify: `commitlint.config.js`
+- Modify: `.github/workflows/self-validate.yml`
 - Modify: `tests/release-workflow.test.js`
 - Modify: `composite/config/update-changelog/README.md`
 
-**Verification:** `npm test` passes; `actionlint .github/workflows/update-changelog.yml` passes; the workflow contains a REST PATCH using a JSON payload file and has no `gh release edit` invocation.
+**Verification:** `npm ci && npm test` passes; `actionlint .github/workflows/*.yml` passes; the workflow contains a REST PATCH using a JSON payload file and has no `gh release edit` invocation.
 
 CI uses a clean `npm ci`, which exposed one remaining default import of `js-yaml` in `tests/utility-release-workflow.test.js`. That test now uses the package's named `load` export, matching the other contract tests.
 
-**Done when:** literal `by @username` reaches GitHub without HTML entity escaping, and contract tests prevent regression.
+**Done when:** literal `by @username` reaches GitHub without HTML entity escaping, redundant contributor sections are absent, and contract tests prevent regression.

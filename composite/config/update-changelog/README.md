@@ -26,4 +26,6 @@ duplicate entries.
 The action edits only the workspace file and emits the formatted release body.
 The shared workflow publishes that exact Markdown through the GitHub Releases
 API, which preserves literal `@username` credits, then commits the changelog as
-`bedatty-bot`.
+`bedatty-bot`. It also drops redundant `Authors`, `Contributors`, and `New
+Contributors` sections from the release body because the contributor is already
+credited on each change.
