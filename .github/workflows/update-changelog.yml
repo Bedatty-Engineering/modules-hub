@@ -10,12 +10,14 @@ name: Update Changelog [Reusable]
         type: string
       release_url:
         description: HTTPS URL for the published release
-        required: true
+        required: false
         type: string
+        default: ""
       release_date:
         description: Publication timestamp or date
-        required: true
+        required: false
         type: string
+        default: ""
       release_body:
         description: Published release notes in Markdown
         required: false
@@ -77,9 +79,9 @@ jobs:
             exit 1
           fi
 
-      - name: Resolve release details for manual dispatch
+      - name: Resolve release details when omitted
         id: manual-release
-        if: github.event_name == 'workflow_dispatch'
+        if: github.event_name == 'workflow_dispatch' || inputs.release_url == '' || inputs.release_date == '' || inputs.release_body == ''
         env:
           GH_TOKEN: ${{ secrets.REPOSITORY_OPERATOR }}
           GH_REPO: ${{ github.repository }}
