@@ -1,8 +1,11 @@
 # Update changelog
 
 Adds a published stable release to the top of a repository's `CHANGELOG.md`.
-The action preserves the release notes, adds a linked version and date, and
-skips a version already present so reruns do not duplicate entries.
+The action converts GitHub-generated Conventional Commit notes into categorized
+entries with emoji headings, scope labels, pull request links, and contributor
+credits. It exposes the formatted release body, adds a linked version and date
+to `CHANGELOG.md`, and skips a version already present so reruns do not
+duplicate entries.
 
 ## Inputs
 
@@ -18,6 +21,8 @@ skips a version already present so reruns do not duplicate entries.
 | Output | Description |
 | --- | --- |
 | `changed` | `true` when the action added a release entry; otherwise `false`. |
+| `release_notes` | Formatted Markdown for the published GitHub release body. |
 
-The action edits only the workspace file. A workflow should commit and push the
-change with its configured repository identity.
+The action edits only the workspace file and emits the formatted release body.
+A workflow can publish that body and commit the changelog with its configured
+repository identity.
