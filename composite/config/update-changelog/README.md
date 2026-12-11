@@ -24,5 +24,6 @@ duplicate entries.
 | `release_notes` | Formatted Markdown for the published GitHub release body. |
 
 The action edits only the workspace file and emits the formatted release body.
-A workflow can publish that body and commit the changelog with its configured
-repository identity.
+The shared workflow publishes that exact Markdown through the GitHub Releases
+API, which preserves literal `@username` credits, then commits the changelog as
+`bedatty-bot`.

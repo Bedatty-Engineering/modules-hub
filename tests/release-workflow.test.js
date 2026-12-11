@@ -67,7 +67,10 @@ test("stable changelog workflow updates the published release body", () => {
   assert.ok(action, "expected the shared changelog formatter");
   assert.ok(releaseNotes, "expected the published GitHub release body to be updated");
   assert.equal(releaseNotes.env.RELEASE_NOTES, "${{ steps.changelog.outputs.release_notes }}");
-  assert.match(releaseNotes.run, /gh release edit .*--notes-file/);
+  assert.match(releaseNotes.run, /releases\/tags\/\$RELEASE_TAG/);
+  assert.match(releaseNotes.run, /jq -n --rawfile body .*\{body: \$body\}/);
+  assert.match(releaseNotes.run, /gh api --method PATCH .*release_id.*--input/);
+  assert.doesNotMatch(releaseNotes.run, /gh release edit/);
 });
 
 test("changelog composite exposes the styled release notes", () => {
@@ -76,6 +79,7 @@ test("changelog composite exposes the styled release notes", () => {
   assert.ok(action.outputs.release_notes);
   assert.match(action.outputs.release_notes.value, /steps\.generate\.outputs\.release_notes/);
   assert.match(action.runs.steps[0].run, /release_notes<<\{delimiter\}/);
+  assert.match(action.runs.steps[0].run, /credit = f"by @\{author\}"/);
   assert.match(action.runs.steps[0].run, /✨ Features/);
   assert.match(action.runs.steps[0].run, /🧹 Maintenance/);
 });
