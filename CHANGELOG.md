@@ -1,3 +1,11 @@
+## [2.4.1](https://github.com/Bedatty-Engineering/modules-hub/compare/v2.4.0...v2.4.1) (2026-12-11)
+
+### 🐛 Fixes
+
+* **release:** normalize conventional release notes — by @bedatty ([40df609](https://github.com/Bedatty-Engineering/modules-hub/commit/40df60913cd06ec261812b923c3e9959856b66d9))
+* **release:** normalize conventional release notes ([#185](https://github.com/Bedatty-Engineering/modules-hub/issues/185)) — by @bedatty ([fe6aae6](https://github.com/Bedatty-Engineering/modules-hub/commit/fe6aae61181fc80b3980e62871be7a82a0c61b4b))
+* **release:** normalize conventional release notes ([#186](https://github.com/Bedatty-Engineering/modules-hub/issues/186)) — by @bedatty ([0fe7c48](https://github.com/Bedatty-Engineering/modules-hub/commit/0fe7c484d3cbcf7e6d75549c90d7d1cd76c4f995))
+
 ## [2.4.0](https://github.com/Bedatty-Engineering/modules-hub/compare/v2.3.0...v2.4.0) (2026-12-11)
 
 ### ✨ Features
