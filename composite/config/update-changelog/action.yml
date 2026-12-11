@@ -59,7 +59,15 @@ runs:
         release_date = date_match.group(0)
 
         lines = body.splitlines()
-        while lines and (not lines[0].strip() or re.match(r"^#{1,3}\s+what(?:'|’)s changed\s*$", lines[0], re.I)):
+        release_heading = re.compile(
+            r"^#{1,3}\s+(?:\[v?\d+\.\d+\.\d+(?:[-+][0-9A-Za-z.-]+)?\]\([^)]+\)|v?\d+\.\d+\.\d+(?:[-+][0-9A-Za-z.-]+)?)(?:\s+\([^)]*\))?\s*$",
+            re.I,
+        )
+        while lines and (
+            not lines[0].strip()
+            or re.match(r"^#{1,3}\s+what(?:'|’)s changed\s*$", lines[0], re.I)
+            or release_heading.match(lines[0].strip())
+        ):
             lines.pop(0)
         compare_url = ""
         retained = []
