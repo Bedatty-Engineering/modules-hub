@@ -46,3 +46,19 @@ Each stable release-producing repository should call this workflow from its
 `release` event and include an initial `CHANGELOG.md`; the reusable workflow
 creates a heading if the file is missing. Do not add a separate changelog
 workflow to a repository that already has this caller in its release workflow.
+
+## Manual recovery
+
+If the release event failed before completing this job, dispatch the reusable
+workflow on `main` with the published tag. It reads the release URL, date, and
+notes from GitHub, then applies the same idempotent changelog update:
+
+```bash
+gh workflow run update-changelog.yml \
+  --repo Bedatty-Engineering/modules-hub \
+  --ref main \
+  --field release_tag=v0.4.0
+```
+
+The operator must have the repository's `REPOSITORY_OPERATOR` secret configured
+for Actions. This path does not create or republish a release.
