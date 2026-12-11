@@ -62,11 +62,14 @@ test("binary publisher keeps the old default and can build the calculated tag", 
 
 test("stable changelog workflow updates the published release body", () => {
   const workflow = readYaml(".github/workflows/update-changelog.yml");
+  const contract = workflow.on.workflow_call;
   const steps = workflow.jobs.update.steps;
   const action = steps.find((step) => step.name === "Generate changelog entry");
   const releaseNotes = steps.find((step) => step.name === "Update published release notes");
 
   assert.ok(action, "expected the shared changelog formatter");
+  assert.equal(contract.inputs.release_url.required, false);
+  assert.equal(contract.inputs.release_date.required, false);
   assert.ok(releaseNotes, "expected the published GitHub release body to be updated");
   assert.equal(action.with["github-token"], "${{ secrets.REPOSITORY_OPERATOR }}");
   assert.equal(releaseNotes.env.RELEASE_NOTES, "${{ steps.changelog.outputs.release_notes }}");
@@ -80,12 +83,12 @@ test("stable changelog workflow can repair a published release by manual dispatc
   const workflow = readYaml(".github/workflows/update-changelog.yml");
   const dispatch = workflow.on.workflow_dispatch;
   const resolveRelease = workflow.jobs.update.steps.find(
-    (step) => step.name === "Resolve release details for manual dispatch",
+    (step) => step.name === "Resolve release details when omitted",
   );
 
   assert.equal(dispatch.inputs.release_tag.required, true);
   assert.equal(dispatch.inputs.release_tag.type, "string");
-  assert.equal(resolveRelease.if, "github.event_name == 'workflow_dispatch'");
+  assert.match(resolveRelease.if, /github\.event_name == 'workflow_dispatch'/);
   assert.match(resolveRelease.run, /releases\/tags\/\$RELEASE_TAG/);
   assert.match(resolveRelease.run, /published_at/);
   assert.match(resolveRelease.run, /\.body \/\/ ""/);
