@@ -1,5 +1,7 @@
 import assert from "node:assert/strict";
-import { existsSync, readFileSync, readdirSync } from "node:fs";
+import { spawnSync } from "node:child_process";
+import { chmodSync, existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, writeFileSync } from "node:fs";
+import os from "node:os";
 import path from "node:path";
 import test from "node:test";
 import { fileURLToPath } from "node:url";
@@ -66,10 +68,11 @@ test("stable changelog workflow updates the published release body", () => {
 
   assert.ok(action, "expected the shared changelog formatter");
   assert.ok(releaseNotes, "expected the published GitHub release body to be updated");
+  assert.equal(action.with["github-token"], "${{ secrets.REPOSITORY_OPERATOR }}");
   assert.equal(releaseNotes.env.RELEASE_NOTES, "${{ steps.changelog.outputs.release_notes }}");
   assert.match(releaseNotes.run, /releases\/tags\/\$RELEASE_TAG/);
   assert.match(releaseNotes.run, /jq -n --rawfile body .*\{body: \$body\}/);
-  assert.match(releaseNotes.run, /gh api --method PATCH .*release_id.*--input/);
+  assert.match(releaseNotes.run, /gh api --method PATCH[\s\\]*[\s\S]*release_id[\s\\]*[\s\S]*--input/);
   assert.doesNotMatch(releaseNotes.run, /gh release edit/);
 });
 
@@ -91,13 +94,79 @@ test("changelog composite exposes the styled release notes", () => {
   const action = readYaml("composite/config/update-changelog/action.yml");
 
   assert.ok(action.outputs.release_notes);
+  assert.equal(action.inputs["github-token"].required, false);
+  assert.equal(action.inputs["github-token"].default, "");
   assert.match(action.outputs.release_notes.value, /steps\.generate\.outputs\.release_notes/);
   assert.match(action.runs.steps[0].run, /release_notes<<\{delimiter\}/);
-  assert.match(action.runs.steps[0].run, /credit = f"by @\{author\}"/);
+  assert.match(action.runs.steps[0].run, /find_commit_author\(sha\)/);
+  assert.match(action.runs.steps[0].run, /commits\/\{sha\}/);
+  assert.match(action.runs.steps[0].run, /rendered \+= f" — by \{names\}"/);
   assert.match(action.runs.steps[0].run, /replace\("&#64;", "@"\)/);
   assert.match(action.runs.steps[0].run, /authors\|contributors\|new contributors/);
+  assert.match(action.runs.steps[0].run, /"bug fixes": "🐛 Fixes"/);
   assert.match(action.runs.steps[0].run, /✨ Features/);
   assert.match(action.runs.steps[0].run, /🧹 Maintenance/);
+});
+
+test("changelog normalizes conventional-changelog notes and resolves duplicate credits", () => {
+  const action = readYaml("composite/config/update-changelog/action.yml");
+  const run = action.runs.steps[0].run;
+  const python = run.match(/python3 - <<'PY'\n([\s\S]*?)\nPY\n?$/);
+  assert.ok(python, "expected the composite's embedded Python formatter");
+
+  const temporaryDirectory = mkdtempSync(path.join(os.tmpdir(), "modules-hub-changelog-"));
+  try {
+    const binDirectory = path.join(temporaryDirectory, "bin");
+    const outputPath = path.join(temporaryDirectory, "github-output");
+    const fakeGh = path.join(binDirectory, "gh");
+    const workDirectory = path.join(temporaryDirectory, "work");
+    const body = [
+      "## What's Changed",
+      "",
+      "## [v1.0.3](https://github.com/Bedatty-Engineering/amatoken/compare/v1.0.2...v1.0.3) (2026-12-11)",
+      "",
+      "### Bug Fixes",
+      "",
+      "* **release:** align with shared release workflow ([915433e](https://github.com/Bedatty-Engineering/amatoken/commit/915433e3c7d52a6095c28004e4c2e57d8e2a1ac2))",
+      "* **release:** align with shared release workflow ([#45](https://github.com/Bedatty-Engineering/amatoken/issues/45)) ([9171620](https://github.com/Bedatty-Engineering/amatoken/commit/9171620c6e307f8ca7492df60d57fc5e7822d110))",
+      "",
+      "### Authors",
+      "",
+      "* @bedatty",
+    ].join("\n");
+    const pullAuthor = "#!/bin/sh\nprintf '%s\\n' 'bedatty'\n";
+
+    mkdirSync(binDirectory);
+    mkdirSync(workDirectory);
+    writeFileSync(fakeGh, pullAuthor);
+    chmodSync(fakeGh, 0o755);
+
+    const result = spawnSync("python3", ["-c", python[1]], {
+      cwd: workDirectory,
+      encoding: "utf8",
+      env: {
+        ...process.env,
+        GH_REPO: "Bedatty-Engineering/amatoken",
+        GH_TOKEN: "test-token",
+        GITHUB_OUTPUT: outputPath,
+        PATH: `${binDirectory}${path.delimiter}${process.env.PATH}`,
+        RELEASE_BODY: body,
+        RELEASE_DATE: "2026-12-11T20:20:41Z",
+        RELEASE_TAG: "v1.0.3",
+        RELEASE_URL: "https://github.com/Bedatty-Engineering/amatoken/releases/tag/v1.0.3",
+      },
+    });
+
+    assert.equal(result.status, 0, result.stderr);
+    const output = readFileSync(outputPath, "utf8");
+    assert.match(output, /## \[v1\.0\.3\]\(https:\/\/github\.com\/Bedatty-Engineering\/amatoken\/compare\/v1\.0\.2\.\.\.v1\.0\.3\) \(2026-12-11\)/);
+    assert.match(output, /### 🐛 Fixes/);
+    assert.match(output, /\* \*\*release:\*\* align with shared release workflow \(\[#45\]\(https:\/\/github\.com\/Bedatty-Engineering\/amatoken\/issues\/45\)\) — by @bedatty/);
+    assert.equal((output.match(/\* \*\*release:\*\*/g) || []).length, 1);
+    assert.doesNotMatch(output, /Bug Fixes|Authors|&#64;bedatty/);
+  } finally {
+    rmSync(temporaryDirectory, { recursive: true, force: true });
+  }
 });
 
 test("semantic release credits use literal usernames for the shared formatter", () => {
