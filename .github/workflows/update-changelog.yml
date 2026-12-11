@@ -25,6 +25,12 @@ name: Update Changelog [Reusable]
       REPOSITORY_OPERATOR:
         description: bedatty-bot token with repository write access
         required: true
+  workflow_dispatch:
+    inputs:
+      release_tag:
+        description: Published stable release tag to repair
+        required: true
+        type: string
 
 permissions:
   contents: write
@@ -71,15 +77,39 @@ jobs:
             exit 1
           fi
 
+      - name: Resolve release details for manual dispatch
+        id: manual-release
+        if: github.event_name == 'workflow_dispatch'
+        env:
+          GH_TOKEN: ${{ secrets.REPOSITORY_OPERATOR }}
+          GH_REPO: ${{ github.repository }}
+          RELEASE_TAG: ${{ inputs.release_tag }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          release_file="$RUNNER_TEMP/release.json"
+          gh api "repos/$GH_REPO/releases/tags/$RELEASE_TAG" > "$release_file"
+          release_url="$(jq -r '.html_url' "$release_file")"
+          release_date="$(jq -r '.published_at' "$release_file")"
+          release_body="$(jq -r '.body // ""' "$release_file")"
+          delimiter="$(python3 -c 'import uuid; print(uuid.uuid4().hex)')"
+          {
+            printf 'release_url=%s\n' "$release_url"
+            printf 'release_date=%s\n' "$release_date"
+            printf 'release_body<<%s\n' "$delimiter"
+            printf '%s\n' "$release_body"
+            printf '%s\n' "$delimiter"
+          } >> "$GITHUB_OUTPUT"
+
       - name: Generate changelog entry
         id: changelog
         uses: >-
           Bedatty-Engineering/modules-hub/composite/config/update-changelog@v1
         with:
           release_tag: ${{ inputs.release_tag }}
-          release_url: ${{ inputs.release_url }}
-          release_date: ${{ inputs.release_date }}
-          release_body: ${{ inputs.release_body }}
+          release_url: ${{ steps.manual-release.outputs.release_url || inputs.release_url }}
+          release_date: ${{ steps.manual-release.outputs.release_date || inputs.release_date }}
+          release_body: ${{ steps.manual-release.outputs.release_body || inputs.release_body }}
           github-token: ${{ secrets.REPOSITORY_OPERATOR }}
 
       - name: Update published release notes
