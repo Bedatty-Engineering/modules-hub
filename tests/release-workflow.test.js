@@ -3,13 +3,13 @@ import { existsSync, readFileSync, readdirSync } from "node:fs";
 import path from "node:path";
 import test from "node:test";
 import { fileURLToPath } from "node:url";
-import yaml from "js-yaml";
+import { load } from "js-yaml";
 
 const repositoryRoot = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 
 function readYaml(relativePath) {
   const absolutePath = path.join(repositoryRoot, relativePath);
-  return yaml.load(readFileSync(absolutePath, "utf8"), { filename: relativePath });
+  return load(readFileSync(absolutePath, "utf8"), { filename: relativePath });
 }
 
 function actionFiles(directory) {
@@ -67,7 +67,24 @@ test("stable changelog workflow updates the published release body", () => {
   assert.ok(action, "expected the shared changelog formatter");
   assert.ok(releaseNotes, "expected the published GitHub release body to be updated");
   assert.equal(releaseNotes.env.RELEASE_NOTES, "${{ steps.changelog.outputs.release_notes }}");
-  assert.match(releaseNotes.run, /gh release edit .*--notes-file/);
+  assert.match(releaseNotes.run, /releases\/tags\/\$RELEASE_TAG/);
+  assert.match(releaseNotes.run, /jq -n --rawfile body .*\{body: \$body\}/);
+  assert.match(releaseNotes.run, /gh api --method PATCH .*release_id.*--input/);
+  assert.doesNotMatch(releaseNotes.run, /gh release edit/);
+});
+
+test("changelog preset stays compatible with the installed release-notes writer", () => {
+  const packageJson = JSON.parse(readFileSync(path.join(repositoryRoot, "package.json"), "utf8"));
+  const dependabot = readYaml(".github/dependabot.yml");
+  const npmUpdates = dependabot.updates.find((update) => update["package-ecosystem"] === "npm");
+
+  assert.match(packageJson.devDependencies["conventional-changelog-conventionalcommits"], /^\^9\./);
+  assert.ok(
+    npmUpdates.ignore.some((rule) =>
+      rule["dependency-name"] === "conventional-changelog-conventionalcommits" &&
+      rule["update-types"].includes("version-update:semver-major"),
+    ),
+  );
 });
 
 test("changelog composite exposes the styled release notes", () => {
@@ -76,8 +93,18 @@ test("changelog composite exposes the styled release notes", () => {
   assert.ok(action.outputs.release_notes);
   assert.match(action.outputs.release_notes.value, /steps\.generate\.outputs\.release_notes/);
   assert.match(action.runs.steps[0].run, /release_notes<<\{delimiter\}/);
+  assert.match(action.runs.steps[0].run, /credit = f"by @\{author\}"/);
+  assert.match(action.runs.steps[0].run, /replace\("&#64;", "@"\)/);
+  assert.match(action.runs.steps[0].run, /authors\|contributors\|new contributors/);
   assert.match(action.runs.steps[0].run, /✨ Features/);
   assert.match(action.runs.steps[0].run, /🧹 Maintenance/);
+});
+
+test("semantic release credits use literal usernames for the shared formatter", () => {
+  const config = readFileSync(path.join(repositoryRoot, "release.config.js"), "utf8");
+
+  assert.match(config, /by @\$\{login\}/);
+  assert.doesNotMatch(config, /by &#64;/);
 });
 
 test("semantic release optionally builds the caller before creating a tag", () => {
@@ -137,7 +164,7 @@ test("every composite has metadata, steps, and its companion README", async (t) 
   for (const absolutePath of files) {
     const relativePath = path.relative(repositoryRoot, absolutePath);
     await t.test(relativePath, () => {
-      const action = yaml.load(readFileSync(absolutePath, "utf8"), { filename: relativePath });
+      const action = load(readFileSync(absolutePath, "utf8"), { filename: relativePath });
       assert.match(action.name, /\[composite\]$/);
       assert.equal(action.runs.using, "composite");
       assert.ok(Array.isArray(action.runs.steps) && action.runs.steps.length > 0);

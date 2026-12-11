@@ -88,7 +88,7 @@ async function transformCommitWithContributor(commit, context, options) {
 
   return {
     ...transformed,
-    subject: `${subject} — by &#64;${login}`,
+    subject: `${subject} — by @${login}`,
   };
 }
 
