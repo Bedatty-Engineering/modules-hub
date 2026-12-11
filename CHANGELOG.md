@@ -1,3 +1,9 @@
+## [2.4.5](https://github.com/Bedatty-Engineering/modules-hub/compare/v2.4.4...v2.4.5) (2026-12-11)
+
+### 🐛 Fixes
+
+* **config:** resolve missing changelog release details ([#194](https://github.com/Bedatty-Engineering/modules-hub/issues/194)) — by @bedatty
+
 ## [2.4.4](https://github.com/Bedatty-Engineering/modules-hub/compare/v2.4.3...v2.4.4) (2026-12-11)
 
 ### 🐛 Fixes
