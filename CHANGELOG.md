@@ -1,3 +1,26 @@
+## [2.4.0](https://github.com/Bedatty-Engineering/modules-hub/compare/v2.3.0...v2.4.0) (2026-12-11)
+
+### ✨ Features
+
+* **config:** manage repository descriptions — by @bedatty ([e7660c9](https://github.com/Bedatty-Engineering/modules-hub/commit/e7660c9ae5e44b577121bc4b4dec122a8be5e3a2))
+* **config:** manage repository descriptions ([#157](https://github.com/Bedatty-Engineering/modules-hub/issues/157)) — by @bedatty ([886d4e6](https://github.com/Bedatty-Engineering/modules-hub/commit/886d4e681d3747582c1f28b13255f1271eec4c2b))
+
+### 🐛 Fixes
+
+* **config:** allow automated backmerge commit scope — by @bedatty ([a99f039](https://github.com/Bedatty-Engineering/modules-hub/commit/a99f039f2988cda3b4f644d22f52d377eb1add6d))
+* **config:** grant stale routines write permissions — by @bedatty ([c269970](https://github.com/Bedatty-Engineering/modules-hub/commit/c269970566dbc713f44d47c540b4e281e1cbf6a7))
+* **config:** grant write permissions to stale routines ([#161](https://github.com/Bedatty-Engineering/modules-hub/issues/161)) — by @bedatty ([81db0c1](https://github.com/Bedatty-Engineering/modules-hub/commit/81db0c109fcc7c51f84cd72d40d3c71464709f79))
+* **deps-dev:** use named js-yaml export in tests — by @bedatty ([3933c57](https://github.com/Bedatty-Engineering/modules-hub/commit/3933c5772e748c89cdb7d268353e15f619dd2108))
+* **deps-dev:** use named js-yaml export in tests ([#164](https://github.com/Bedatty-Engineering/modules-hub/issues/164)) — by @bedatty ([0789bba](https://github.com/Bedatty-Engineering/modules-hub/commit/0789bba3b272e2519e045d221a94e48271bb6373))
+* **deps-dev:** use named yaml import in contract test — by @bedatty ([996c488](https://github.com/Bedatty-Engineering/modules-hub/commit/996c488a281175377ec877a4de3bd19bd42e3718))
+* **release:** keep changelog preset compatible with generator — by @bedatty ([51065c3](https://github.com/Bedatty-Engineering/modules-hub/commit/51065c3eb162d0bd3034ec2c9d220fdb7d2f37ba))
+* **release:** keep changelog preset compatible with generator ([#181](https://github.com/Bedatty-Engineering/modules-hub/issues/181)) — by @bedatty ([5918cc2](https://github.com/Bedatty-Engineering/modules-hub/commit/5918cc29ddf8ad031db17e6054156a49759c9de3))
+* **release:** normalize contributor credits — by @bedatty ([a220e84](https://github.com/Bedatty-Engineering/modules-hub/commit/a220e84fc80a96157cbad0218f5efff3a2614af6))
+* **release:** preserve literal credits in release notes — by @bedatty ([f6b8420](https://github.com/Bedatty-Engineering/modules-hub/commit/f6b84204dab88a5dc532942d8bd2935afdd42872))
+* **release:** preserve literal credits in release notes ([#179](https://github.com/Bedatty-Engineering/modules-hub/issues/179)) — by @bedatty ([6e944b6](https://github.com/Bedatty-Engineering/modules-hub/commit/6e944b677adce20364a3d70d6f2c07df7dc87500))
+* **release:** strip duplicate version headings — by @bedatty ([5044d06](https://github.com/Bedatty-Engineering/modules-hub/commit/5044d068b1f495fdc551393a0d6d2ba7b10538ef))
+* **release:** strip duplicate version headings ([#182](https://github.com/Bedatty-Engineering/modules-hub/issues/182)) — by @bedatty ([195c47e](https://github.com/Bedatty-Engineering/modules-hub/commit/195c47e1e35ce058b154e2d7aae900cee1d43091))
+
 ## [2.3.0](https://github.com/Bedatty-Engineering/modules-hub/compare/v2.2.0...v2.3.0) (2026-12-11)
 
 ### ✨ Features

@@ -3,12 +3,12 @@ import { existsSync, readFileSync } from "node:fs";
 import path from "node:path";
 import test from "node:test";
 import { fileURLToPath } from "node:url";
-import yaml from "js-yaml";
+import { load } from "js-yaml";
 
 const repositoryRoot = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 
 function readYaml(relativePath) {
-  return yaml.load(readFileSync(path.join(repositoryRoot, relativePath), "utf8"), { filename: relativePath });
+  return load(readFileSync(path.join(repositoryRoot, relativePath), "utf8"), { filename: relativePath });
 }
 
 test("repository routine exposes documented maintenance inputs and bot secret", () => {
@@ -168,6 +168,8 @@ test("repository auto-approval requires successful checks and an allowlisted aut
 test("self maintenance and auto-approval callers keep triggers outside reusable workflows", () => {
   const routine = readYaml(".github/workflows/self-routine.yml");
   const approval = readYaml(".github/workflows/self-pr-auto-approve.yml");
+  const selfValidation = readYaml(".github/workflows/self-validate.yml");
+  const commitlintConfig = readFileSync(path.join(repositoryRoot, "commitlint.config.js"), "utf8");
 
   assert.ok(routine.on.schedule);
   assert.deepEqual(routine.on.push.paths, [".github/labels.yml"]);
@@ -186,4 +188,6 @@ test("self maintenance and auto-approval callers keep triggers outside reusable 
   assert.match(routine.jobs.routine.with.routine, /'labels-sync'/);
   assert.ok(approval.on.workflow_run);
   assert.match(approval.jobs.approve.uses, /^\.\/\.github\/workflows\/auto-approve\.yml$/);
+  assert.match(commitlintConfig, /"backmerge"/);
+  assert.match(selfValidation.jobs.base.with.pr_title_scopes, /backmerge/);
 });
