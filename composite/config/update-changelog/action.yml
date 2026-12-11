@@ -1,5 +1,7 @@
+---
 name: Update changelog [composite]
-description: Add a published stable release to the top of CHANGELOG.md idempotently.
+description: >-
+  Add a published stable release to the top of CHANGELOG.md idempotently.
 
 inputs:
   release_tag:
@@ -15,13 +17,20 @@ inputs:
     description: Published release notes in Markdown
     required: false
     default: ""
+  github-token:
+    description: >-
+      Token used to resolve missing contributor credits from linked commits.
+    required: false
+    default: ""
 
 outputs:
   changed:
     description: Whether CHANGELOG.md was updated
     value: ${{ steps.generate.outputs.changed }}
   release_notes:
-    description: Release notes formatted with the changelog's headings and contributor credits
+    description: >-
+      Release notes formatted with the changelog's headings and contributor
+      credits.
     value: ${{ steps.generate.outputs.release_notes }}
 
 runs:
@@ -35,12 +44,16 @@ runs:
         RELEASE_URL: ${{ inputs.release_url }}
         RELEASE_DATE: ${{ inputs.release_date }}
         RELEASE_BODY: ${{ inputs.release_body }}
+        GH_TOKEN: ${{ inputs.github-token }}
+        GH_REPO: ${{ github.repository }}
       run: |
         set -euo pipefail
         python3 - <<'PY'
         import os
         import re
+        import subprocess
         import uuid
+        from collections import OrderedDict
         from pathlib import Path
 
         tag = os.environ["RELEASE_TAG"].strip()
@@ -60,32 +73,117 @@ runs:
 
         lines = body.splitlines()
         release_heading = re.compile(
-            r"^#{1,3}\s+(?:\[v?\d+\.\d+\.\d+(?:[-+][0-9A-Za-z.-]+)?\]\([^)]+\)|v?\d+\.\d+\.\d+(?:[-+][0-9A-Za-z.-]+)?)(?:\s+\([^)]*\))?\s*$",
+            r"^#{1,3}\s+(?:"
+            r"\[v?\d+\.\d+\.\d+(?:[-+][0-9A-Za-z.-]+)?\]\([^)]+\)|"
+            r"v?\d+\.\d+\.\d+(?:[-+][0-9A-Za-z.-]+)?"
+            r")(?:\s+\([^)]*\))?\s*$",
             re.I,
         )
-        while lines and (
-            not lines[0].strip()
-            or re.match(r"^#{1,3}\s+what(?:'|’)s changed\s*$", lines[0], re.I)
-            or release_heading.match(lines[0].strip())
-        ):
-            lines.pop(0)
+        what_changed = re.compile(r"^#{1,3}\s+what(?:'|’)s changed\s*$", re.I)
         compare_url = ""
+        for line in lines:
+            if release_heading.match(line.strip()):
+                version_link = re.search(r"\]\((https://[^)]+)\)", line)
+                if version_link and "/compare/" in version_link.group(1):
+                    compare_url = version_link.group(1)
+                break
+            if line.strip() and not what_changed.match(line.strip()):
+                break
+
         retained = []
-        groups = {}
-        categories = {
+        groups = OrderedDict()
+        categories_by_type = {
             "feat": "✨ Features",
             "fix": "🐛 Fixes",
             "perf": "⚡ Performance",
             "docs": "📚 Documentation",
         }
+        category_titles = {
+            "features": "✨ Features",
+            "feature": "✨ Features",
+            "bug fixes": "🐛 Fixes",
+            "bug fix": "🐛 Fixes",
+            "fixes": "🐛 Fixes",
+            "fix": "🐛 Fixes",
+            "performance": "⚡ Performance",
+            "performance improvements": "⚡ Performance",
+            "documentation": "📚 Documentation",
+            "docs": "📚 Documentation",
+            "maintenance": "🧹 Maintenance",
+            "ci & tooling": "⚙️ CI & Tooling",
+            "refactoring": "♻️ Refactoring",
+            "refactors": "♻️ Refactoring",
+            "build": "📦 Build",
+            "tests": "🧪 Tests",
+            "reverts": "⏪ Reverts",
+        }
+        category_heading = None
+        author_cache = {}
+
+        def find_commit_author(sha):
+            repo = os.environ.get("GH_REPO", "").strip()
+            token = os.environ.get("GH_TOKEN", "").strip()
+            if (
+                not repo
+                or not token
+                or not re.fullmatch(r"[0-9a-f]{7,40}", sha, re.I)
+            ):
+                return None
+            if sha not in author_cache:
+                result = subprocess.run(
+                    [
+                        "gh",
+                        "api",
+                        f"repos/{repo}/commits/{sha}",
+                        "--jq",
+                        ".author.login // empty",
+                    ],
+                    check=False,
+                    capture_output=True,
+                    text=True,
+                )
+                login = result.stdout.strip() if result.returncode == 0 else ""
+                valid_login = r"[A-Za-z0-9-]{1,39}(?:\[bot\])?"
+                if re.fullmatch(valid_login, login):
+                    author_cache[sha] = login
+                else:
+                    author_cache[sha] = None
+            return author_cache[sha]
+
+        def category_from_heading(title):
+            normalized = re.sub(r"^[^A-Za-z0-9]+", "", title).strip().casefold()
+            return category_titles.get(normalized)
+
         conventional = re.compile(
-            r"^\s*[*-]\s+(feat|fix|perf|docs|chore|ci|build|refactor|test|style|revert)"
-            r"(?:\(([^)]+)\))?!?:\s+(.+?)"
-            r"(?:\s+by @([A-Za-z0-9-]+) in (https://\S+))?\s*$"
+            r"^(feat|fix|perf|docs|chore|ci|build|refactor|test|style|revert)"
+            r"(?:\(([^)]+)\))?!?:\s*(.+?)\s*$",
+            re.I,
+        )
+        scoped_bullet = re.compile(r"^\*\*([^*]+):\*\*\s+(.+?)\s*$")
+        credit = re.compile(
+            r"(?:—\s*)?\bby @([A-Za-z0-9-]{1,39}(?:\[bot\])?)"
+            r"(?:\s+in\s+(https://\S+))?",
+            re.I,
+        )
+        commit_link = re.compile(
+            r"\s*\(\[[0-9a-f]{7,40}\]"
+            r"\(https://github\.com/[^/]+/[^/]+/commit/([0-9a-f]{7,40})\)\)",
+            re.I,
+        )
+        pull_link = re.compile(
+            r"\(\[#(\d+)\]"
+            r"\((https://[^)]+/(?:pull|issues)/\d+)\)\)"
         )
         in_contributors = False
         for line in lines:
-            if re.match(r"^#{1,3}\s+(?:authors|contributors|new contributors)\s*$", line.strip(), re.I):
+            stripped = line.strip()
+            if release_heading.match(stripped) or what_changed.match(stripped):
+                continue
+            if re.match(
+                r"^#{1,3}\s+(?:authors|contributors|new contributors)\s*$",
+                stripped,
+                re.I,
+            ):
                 in_contributors = True
                 continue
             if in_contributors:
@@ -93,31 +191,104 @@ runs:
                     in_contributors = False
                 else:
                     continue
-            compare = re.match(r"^\*\*Full Changelog\*\*:\s*(https://\S+)\s*$", line.strip(), re.I)
+            heading = re.match(r"^#{1,3}\s+(.+?)\s*$", stripped)
+            if heading:
+                current_category = category_from_heading(heading.group(1))
+                if current_category:
+                    category_heading = current_category
+                    continue
+            compare = re.match(
+                r"^\*\*Full Changelog\*\*:\s*(https://\S+)\s*$",
+                stripped,
+                re.I,
+            )
             if compare:
                 compare_url = compare.group(1)
                 continue
-            item = conventional.match(line)
-            if item:
-                kind, scope, subject, author, pull_url = item.groups()
-                category = categories.get(kind, "🧹 Maintenance")
-                if scope:
-                    rendered = f"* **{scope}:** {subject}"
+            bullet = re.match(r"^\s*[*-]\s+(.+?)\s*$", line)
+            if bullet:
+                text = bullet.group(1)
+                commit_match = commit_link.search(text)
+                sha = commit_match.group(1) if commit_match else None
+                text = commit_link.sub("", text).strip()
+                pull_match = pull_link.search(text)
+                pull_number = pull_match.group(1) if pull_match else None
+                pull_url = pull_match.group(2) if pull_match else None
+                if pull_match:
+                    text = text.replace(pull_match.group(0), "").strip()
+
+                legacy_credit = credit.search(text)
+                author = legacy_credit.group(1) if legacy_credit else None
+                if legacy_credit:
+                    legacy_url = legacy_credit.group(2)
+                    if legacy_url and not pull_url:
+                        pull_url = legacy_url
+                        pull_match = re.search(
+                            r"/(?:pull|issues)/(\d+)$", legacy_url
+                        )
+                        pull_number = (
+                            pull_match.group(1) if pull_match else None
+                        )
+                    text = credit.sub("", text).strip()
+
+                scope = None
+                subject = text
+                scoped = scoped_bullet.match(text)
+                if scoped:
+                    scope, subject = scoped.groups()
                 else:
-                    rendered = f"* {subject}"
-                pull_number = re.search(r"/pull/(\d+)$", pull_url or "")
-                if author:
-                    credit = f"by @{author}"
-                    if pull_number:
-                        credit += f" ([#{pull_number.group(1)}]({pull_url}))"
-                    rendered += f" — {credit}"
-                elif pull_number:
-                    rendered += f" ([#{pull_number.group(1)}]({pull_url}))"
-                groups.setdefault(category, []).append(rendered)
-                continue
+                    item = conventional.match(text)
+                    if item:
+                        kind, scope, subject = item.groups()
+                        category_heading = categories_by_type.get(
+                            kind.casefold(), "🧹 Maintenance"
+                        )
+
+                if subject:
+                    category = category_heading or "🧹 Maintenance"
+                    if not author and sha:
+                        author = find_commit_author(sha)
+                    key = ((scope or "").casefold(), subject.casefold())
+                    items = groups.setdefault(category, OrderedDict())
+                    entry = items.setdefault(
+                        key,
+                        {
+                            "scope": scope,
+                            "subject": subject,
+                            "authors": [],
+                            "pull_number": None,
+                            "pull_url": None,
+                        },
+                    )
+                    if author and author not in entry["authors"]:
+                        entry["authors"].append(author)
+                    if pull_number and not entry["pull_number"]:
+                        entry["pull_number"] = pull_number
+                        entry["pull_url"] = pull_url
+                    continue
             retained.append(line.rstrip())
         if groups:
-            sections = [f"### {category}\n\n" + "\n".join(items) for category, items in groups.items()]
+            sections = []
+            for category, items in groups.items():
+                rendered_items = []
+                for entry in items.values():
+                    if entry["scope"]:
+                        rendered = f"* **{entry['scope']}:** {entry['subject']}"
+                    else:
+                        rendered = f"* {entry['subject']}"
+                    if entry["pull_number"]:
+                        rendered += (
+                            f" ([#{entry['pull_number']}]({entry['pull_url']}))"
+                        )
+                    if entry["authors"]:
+                        names = ", ".join(
+                            f"@{author}" for author in entry["authors"]
+                        )
+                        rendered += f" — by {names}"
+                    rendered_items.append(rendered)
+                sections.append(
+                    f"### {category}\n\n" + "\n".join(rendered_items)
+                )
             if retained and "\n".join(retained).strip():
                 sections.append("\n".join(retained).strip())
             notes = "\n\n".join(sections).strip()
@@ -126,16 +297,23 @@ runs:
         if not notes:
             notes = "Release notes were not provided."
 
-        release_notes = f"## [{tag}]({compare_url or url}) ({release_date})\n\n{notes}"
+        release_notes = (
+            f"## [{tag}]({compare_url or url}) ({release_date})\n\n"
+            f"{notes}"
+        )
         output_path = os.environ["GITHUB_OUTPUT"]
         delimiter = f"RELEASE_NOTES_{uuid.uuid4().hex}"
         with open(output_path, "a", encoding="utf-8") as output:
-            output.write(f"release_notes<<{delimiter}\n{release_notes}\n{delimiter}\n")
+            output.write(
+                f"release_notes<<{delimiter}\n{release_notes}\n{delimiter}\n"
+            )
 
         path = Path("CHANGELOG.md")
         content = path.read_text() if path.exists() else "# Changelog\n\n"
         heading = f"## [{tag}]"
-        if re.search(rf"^## \[{re.escape(tag)}\](?:\(|\s)", content, re.MULTILINE):
+        if re.search(
+            rf"^## \[{re.escape(tag)}\](?:\(|\s)", content, re.MULTILINE
+        ):
             print(f"Release {tag} is already in CHANGELOG.md")
             with open(output_path, "a", encoding="utf-8") as output:
                 output.write("changed=false\n")
@@ -143,13 +321,21 @@ runs:
 
         entry = f"## [{tag}]({url}) ({release_date})\n\n{notes}"
         if compare_url:
-            entry += f"\n\n**Compare:** [Changes since the previous release]({compare_url})"
+            entry += (
+                "\n\n**Compare:** [Changes since the previous release]"
+                f"({compare_url})"
+            )
 
         if not content.startswith("# Changelog"):
             content = "# Changelog\n\n" + content.lstrip()
         prefix = "# Changelog\n\n"
         rest = content[len(prefix):] if content.startswith(prefix) else content
-        content = prefix + entry + ("\n\n" + rest.lstrip() if rest.strip() else "") + "\n"
+        content = (
+            prefix
+            + entry
+            + ("\n\n" + rest.lstrip() if rest.strip() else "")
+            + "\n"
+        )
         path.write_text(content)
         with open(output_path, "a", encoding="utf-8") as output:
             output.write("changed=true\n")
