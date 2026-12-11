@@ -56,4 +56,6 @@ release body or `CHANGELOG.md` release entry to normalize.
 
 **Verification:** `npm test` passes; `actionlint .github/workflows/update-changelog.yml` passes; the workflow contains a REST PATCH using a JSON payload file and has no `gh release edit` invocation.
 
+CI uses a clean `npm ci`, which exposed one remaining default import of `js-yaml` in `tests/utility-release-workflow.test.js`. That test now uses the package's named `load` export, matching the other contract tests.
+
 **Done when:** literal `by @username` reaches GitHub without HTML entity escaping, and contract tests prevent regression.
