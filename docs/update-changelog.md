@@ -49,16 +49,18 @@ workflow to a repository that already has this caller in its release workflow.
 
 ## Manual recovery
 
-If the release event failed before completing this job, dispatch the reusable
-workflow on `main` with the published tag. It reads the release URL, date, and
-notes from GitHub, then applies the same idempotent changelog update:
+If the release event failed before completing this job, dispatch the caller's
+release workflow with its changelog recovery input. The caller passes the tag
+and repository token to this reusable workflow; missing URL, date, and notes
+are read from the caller repository's published release:
 
 ```bash
-gh workflow run update-changelog.yml \
-  --repo Bedatty-Engineering/modules-hub \
+gh workflow run release.yml \
+  --repo Bedatty-Engineering/awsp \
   --ref main \
-  --field release_tag=v0.4.0
+  --field dry_run=true \
+  --field changelog_release_tag=v0.4.0
 ```
 
-The operator must have the repository's `REPOSITORY_OPERATOR` secret configured
-for Actions. This path does not create or republish a release.
+The caller's `REPOSITORY_OPERATOR` secret must be configured for Actions. This
+path does not create or republish a release.
