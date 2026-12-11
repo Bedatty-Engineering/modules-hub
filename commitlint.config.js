@@ -15,6 +15,7 @@ export default {
         "hub",       // composite/hub/** and .github/workflows/hub/**
         "modules",   // composite/modules/** and .github/workflows/modules/**
         "release",   // .releaserc.json, package.json, commitlint config
+        "backmerge", // automated main → dev synchronization commits
         "deps",      // dependency updates (npm)
         "deps-dev",  // development dependency updates (Dependabot)
         "docs",      // docs/**
