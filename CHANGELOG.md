@@ -1,3 +1,9 @@
+## [2.4.2](https://github.com/Bedatty-Engineering/modules-hub/compare/v2.4.1...v2.4.2) (2026-12-11)
+
+### 🐛 Fixes
+
+* **release:** remove hashes and duplicate changes ([#187](https://github.com/Bedatty-Engineering/modules-hub/issues/187)) — by @bedatty
+
 ## [2.4.1](https://github.com/Bedatty-Engineering/modules-hub/compare/v2.4.0...v2.4.1) (2026-12-11)
 
 ### 🐛 Fixes
