@@ -2,11 +2,11 @@ import assert from "node:assert/strict";
 import { existsSync, readFileSync } from "node:fs";
 import path from "node:path";
 import test from "node:test";
-import yaml from "js-yaml";
+import { load } from "js-yaml";
 import { fileURLToPath } from "node:url";
 
 const repositoryRoot = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
-const readYaml = (relativePath) => yaml.load(readFileSync(path.join(repositoryRoot, relativePath), "utf8"));
+const readYaml = (relativePath) => load(readFileSync(path.join(repositoryRoot, relativePath), "utf8"));
 
 test("utility release has a typed package contract and bot-only publication", () => {
   const workflow = readYaml(".github/workflows/utility-release.yml");
