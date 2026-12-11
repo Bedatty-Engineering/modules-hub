@@ -20,6 +20,9 @@ outputs:
   changed:
     description: Whether CHANGELOG.md was updated
     value: ${{ steps.generate.outputs.changed }}
+  release_notes:
+    description: Release notes formatted with the changelog's headings and contributor credits
+    value: ${{ steps.generate.outputs.release_notes }}
 
 runs:
   using: composite
@@ -37,6 +40,7 @@ runs:
         python3 - <<'PY'
         import os
         import re
+        import uuid
         from pathlib import Path
 
         tag = os.environ["RELEASE_TAG"].strip()
@@ -53,15 +57,6 @@ runs:
         if not date_match:
             raise SystemExit(f"Invalid release date: {published!r}")
         release_date = date_match.group(0)
-
-        path = Path("CHANGELOG.md")
-        content = path.read_text() if path.exists() else "# Changelog\n\n"
-        heading = f"## [{tag}]"
-        if re.search(rf"^## \[{re.escape(tag)}\](?:\(|\s)", content, re.MULTILINE):
-            print(f"Release {tag} is already in CHANGELOG.md")
-            with open(os.environ["GITHUB_OUTPUT"], "a", encoding="utf-8") as output:
-                output.write("changed=false\n")
-            raise SystemExit(0)
 
         lines = body.splitlines()
         while lines and (not lines[0].strip() or re.match(r"^#{1,3}\s+what(?:'|’)s changed\s*$", lines[0], re.I)):
@@ -123,6 +118,21 @@ runs:
         if not notes:
             notes = "Release notes were not provided."
 
+        release_notes = f"## [{tag}]({compare_url or url}) ({release_date})\n\n{notes}"
+        output_path = os.environ["GITHUB_OUTPUT"]
+        delimiter = f"RELEASE_NOTES_{uuid.uuid4().hex}"
+        with open(output_path, "a", encoding="utf-8") as output:
+            output.write(f"release_notes<<{delimiter}\n{release_notes}\n{delimiter}\n")
+
+        path = Path("CHANGELOG.md")
+        content = path.read_text() if path.exists() else "# Changelog\n\n"
+        heading = f"## [{tag}]"
+        if re.search(rf"^## \[{re.escape(tag)}\](?:\(|\s)", content, re.MULTILINE):
+            print(f"Release {tag} is already in CHANGELOG.md")
+            with open(output_path, "a", encoding="utf-8") as output:
+                output.write("changed=false\n")
+            raise SystemExit(0)
+
         entry = f"## [{tag}]({url}) ({release_date})\n\n{notes}"
         if compare_url:
             entry += f"\n\n**Compare:** [Changes since the previous release]({compare_url})"
@@ -133,7 +143,7 @@ runs:
         rest = content[len(prefix):] if content.startswith(prefix) else content
         content = prefix + entry + ("\n\n" + rest.lstrip() if rest.strip() else "") + "\n"
         path.write_text(content)
-        with open(os.environ["GITHUB_OUTPUT"], "a", encoding="utf-8") as output:
+        with open(output_path, "a", encoding="utf-8") as output:
             output.write("changed=true\n")
         print(f"Added release {tag} to CHANGELOG.md")
         PY

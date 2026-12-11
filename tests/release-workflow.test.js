@@ -58,6 +58,28 @@ test("binary publisher keeps the old default and can build the calculated tag", 
   assert.match(checkout.with.ref, /inputs\.dry_run/);
 });
 
+test("stable changelog workflow updates the published release body", () => {
+  const workflow = readYaml(".github/workflows/update-changelog.yml");
+  const steps = workflow.jobs.update.steps;
+  const action = steps.find((step) => step.name === "Generate changelog entry");
+  const releaseNotes = steps.find((step) => step.name === "Update published release notes");
+
+  assert.ok(action, "expected the shared changelog formatter");
+  assert.ok(releaseNotes, "expected the published GitHub release body to be updated");
+  assert.equal(releaseNotes.env.RELEASE_NOTES, "${{ steps.changelog.outputs.release_notes }}");
+  assert.match(releaseNotes.run, /gh release edit .*--notes-file/);
+});
+
+test("changelog composite exposes the styled release notes", () => {
+  const action = readYaml("composite/config/update-changelog/action.yml");
+
+  assert.ok(action.outputs.release_notes);
+  assert.match(action.outputs.release_notes.value, /steps\.generate\.outputs\.release_notes/);
+  assert.match(action.runs.steps[0].run, /release_notes<<\{delimiter\}/);
+  assert.match(action.runs.steps[0].run, /✨ Features/);
+  assert.match(action.runs.steps[0].run, /🧹 Maintenance/);
+});
+
 test("semantic release optionally builds the caller before creating a tag", () => {
   const workflow = readYaml(".github/workflows/release.yml");
   const contract = workflow.on.workflow_call;
