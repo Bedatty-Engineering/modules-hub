@@ -144,7 +144,7 @@ test("stable release changelog workflow requires the bot and commits idempotentl
   assert.equal(contract.inputs.release_body.required, false);
   assert.equal(contract.secrets.REPOSITORY_OPERATOR.required, true);
   assert.match(workflow.jobs.update.steps[0].uses, /^actions\/checkout@/);
-  assert.match(workflow.jobs.update.steps.find((step) => step.name === "Generate changelog entry").uses, /modules-hub\/composite\/config\/update-changelog@v1$/);
+  assert.match(workflow.jobs.update.steps.find((step) => step.name === "Generate changelog entry").uses, /modules-hub\/composite\/config\/update-changelog@tier-1$/);
   assert.equal(action.outputs.changed.value, "${{ steps.generate.outputs.changed }}");
   assert.match(action.runs.steps[0].run, /already in CHANGELOG\.md/);
   assert.match(action.runs.steps[0].run, /✨ Features/);

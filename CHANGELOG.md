@@ -1,3 +1,9 @@
+## [2.4.6](https://github.com/Bedatty-Engineering/modules-hub/compare/v2.4.5...v2.4.6) (2026-12-12)
+
+### 🐛 Fixes
+
+* **config:** use tiered changelog formatter ([#195](https://github.com/Bedatty-Engineering/modules-hub/issues/195)) — by @bedatty
+
 ## [2.4.5](https://github.com/Bedatty-Engineering/modules-hub/compare/v2.4.4...v2.4.5) (2026-12-11)
 
 ### 🐛 Fixes
