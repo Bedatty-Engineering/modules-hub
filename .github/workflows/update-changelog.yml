@@ -105,7 +105,7 @@ jobs:
 
       - name: Generate changelog entry
         id: changelog
-        uses: Bedatty-Engineering/modules-hub/composite/config/update-changelog@tier-1
+        uses: Bedatty-Engineering/modules-hub/composite/config/update-changelog@v1
         with:
           release_tag: ${{ inputs.release_tag }}
           release_url: ${{ steps.manual-release.outputs.release_url || inputs.release_url }}
