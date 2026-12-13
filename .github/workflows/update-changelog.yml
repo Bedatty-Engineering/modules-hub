@@ -94,6 +94,12 @@ jobs:
           release_url="$(jq -r '.html_url' "$release_file")"
           release_date="$(jq -r '.published_at' "$release_file")"
           release_body="$(jq -r '.body // ""' "$release_file")"
+          if [[ -z "$release_body" ]]; then
+            release_body="$(gh api --method POST \
+              "repos/$GH_REPO/releases/generate-notes" \
+              -f "tag_name=$RELEASE_TAG" \
+              --jq '.body // ""')"
+          fi
           delimiter="$(python3 -c 'import uuid; print(uuid.uuid4().hex)')"
           {
             printf 'release_url=%s\n' "$release_url"
