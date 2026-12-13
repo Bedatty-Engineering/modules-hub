@@ -1,3 +1,15 @@
+## [2.4.7](https://github.com/Bedatty-Engineering/modules-hub/compare/v2.4.6...v2.4.7) (2026-12-12)
+
+### 🐛 Fixes
+
+* **config:** allow tier promotion to rewrite formatter ref ([#196](https://github.com/Bedatty-Engineering/modules-hub/issues/196)) — by @bedatty
+
+## [2.4.6](https://github.com/Bedatty-Engineering/modules-hub/compare/v2.4.5...v2.4.6) (2026-12-12)
+
+### 🐛 Fixes
+
+* **config:** use tiered changelog formatter ([#195](https://github.com/Bedatty-Engineering/modules-hub/issues/195)) — by @bedatty
+
 ## [2.4.5](https://github.com/Bedatty-Engineering/modules-hub/compare/v2.4.4...v2.4.5) (2026-12-11)
 
 ### 🐛 Fixes
