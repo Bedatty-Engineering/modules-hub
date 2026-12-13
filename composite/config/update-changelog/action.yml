@@ -310,15 +310,6 @@ runs:
 
         path = Path("CHANGELOG.md")
         content = path.read_text() if path.exists() else "# Changelog\n\n"
-        heading = f"## [{tag}]"
-        if re.search(
-            rf"^## \[{re.escape(tag)}\](?:\(|\s)", content, re.MULTILINE
-        ):
-            print(f"Release {tag} is already in CHANGELOG.md")
-            with open(output_path, "a", encoding="utf-8") as output:
-                output.write("changed=false\n")
-            raise SystemExit(0)
-
         entry = f"## [{tag}]({url}) ({release_date})\n\n{notes}"
         if compare_url:
             entry += (
@@ -329,15 +320,43 @@ runs:
         if not content.startswith("# Changelog"):
             content = "# Changelog\n\n" + content.lstrip()
         prefix = "# Changelog\n\n"
-        rest = content[len(prefix):] if content.startswith(prefix) else content
-        content = (
-            prefix
-            + entry
-            + ("\n\n" + rest.lstrip() if rest.strip() else "")
-            + "\n"
+        section = re.search(
+            rf"(?m)^## \[{re.escape(tag)}\][^\n]*", content
         )
+        if section:
+            next_section = re.search(r"(?m)^## \[", content[section.end():])
+            end = (
+                section.end() + next_section.start()
+                if next_section
+                else len(content)
+            )
+            existing = content[section.start():end].strip()
+            if existing == entry.strip():
+                print(f"Release {tag} is already up to date in CHANGELOG.md")
+                with open(output_path, "a", encoding="utf-8") as output:
+                    output.write("changed=false\n")
+                raise SystemExit(0)
+            before = content[:section.start()].rstrip()
+            after = content[end:].lstrip("\n")
+            content = (
+                before
+                + "\n\n"
+                + entry
+                + ("\n\n" + after if after else "")
+                + "\n"
+            )
+            message = f"Updated release {tag} in CHANGELOG.md"
+        else:
+            rest = content[len(prefix):] if content.startswith(prefix) else content
+            content = (
+                prefix
+                + entry
+                + ("\n\n" + rest.lstrip() if rest.strip() else "")
+                + "\n"
+            )
+            message = f"Added release {tag} to CHANGELOG.md"
         path.write_text(content)
         with open(output_path, "a", encoding="utf-8") as output:
             output.write("changed=true\n")
-        print(f"Added release {tag} to CHANGELOG.md")
+        print(message)
         PY
