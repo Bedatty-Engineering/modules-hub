@@ -133,7 +133,7 @@ test("backmerge uses the public composite and authenticates as bedatty-bot", () 
   assert.match(release.jobs["backmerge-stable-to-dev"].if, /new_release_published == 'true'/);
 });
 
-test("stable release changelog workflow requires the bot and commits idempotently", () => {
+test("stable release changelog workflow repairs empty release notes and existing entries", () => {
   const workflow = readYaml(".github/workflows/update-changelog.yml");
   const contract = workflow.on.workflow_call;
   const action = readYaml("composite/config/update-changelog/action.yml");
@@ -143,10 +143,13 @@ test("stable release changelog workflow requires the bot and commits idempotentl
   assert.equal(contract.inputs.release_date.required, false);
   assert.equal(contract.inputs.release_body.required, false);
   assert.equal(contract.secrets.REPOSITORY_OPERATOR.required, true);
+  const resolveRelease = workflow.jobs.update.steps.find((step) => step.name === "Resolve release details when omitted");
+  assert.match(resolveRelease.run, /releases\/generate-notes/);
   assert.match(workflow.jobs.update.steps[0].uses, /^actions\/checkout@/);
   assert.match(workflow.jobs.update.steps.find((step) => step.name === "Generate changelog entry").uses, /modules-hub\/composite\/config\/update-changelog@v1$/);
   assert.equal(action.outputs.changed.value, "${{ steps.generate.outputs.changed }}");
-  assert.match(action.runs.steps[0].run, /already in CHANGELOG\.md/);
+  assert.match(action.runs.steps[0].run, /already up to date in CHANGELOG\.md/);
+  assert.match(action.runs.steps[0].run, /Updated release .* in CHANGELOG\.md/);
   assert.match(action.runs.steps[0].run, /✨ Features/);
   assert.match(action.runs.steps[0].run, /new contributors/);
   assert.ok(existsSync(path.join(repositoryRoot, "composite/config/update-changelog/README.md")));
