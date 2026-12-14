@@ -48,6 +48,9 @@ jobs:
 Use the applicable caller guide for workflow inputs, secrets, permissions, and
 setup. If no guide exists, inspect that workflow's `workflow_call` contract.
 
+For credential-free Terraform validation, see the
+[`terraform-validate.yml` caller guide](docs/terraform-validate.md).
+
 ## 🛠️ Contributing
 
 Start with [`AGENTS.md`](AGENTS.md) for architecture, security, testing, and
