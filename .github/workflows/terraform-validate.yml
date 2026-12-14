@@ -1,0 +1,33 @@
+name: Terraform Validate [Reusable]
+
+on:
+  workflow_call:
+    inputs:
+      terraform_version:
+        description: Terraform CLI version to install before running the Makefile validation target.
+        type: string
+        required: false
+        default: "1.7.5"
+
+permissions:
+  contents: read
+
+jobs:
+  validate:
+    name: Validate Terraform
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Setup Terraform
+        uses: Bedatty-Engineering/modules-hub/composite/terraform/setup@tier-0
+        with:
+          terraform_version: ${{ inputs.terraform_version }}
+
+      - name: Validate all Terraform roots
+        shell: bash
+        run: make validate-all

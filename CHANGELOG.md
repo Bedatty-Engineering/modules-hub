@@ -1,3 +1,9 @@
+## [2.5.0](https://github.com/Bedatty-Engineering/modules-hub/compare/v2.4.8...v2.5.0) (2026-12-14)
+
+### ✨ Features
+
+* **terraform:** add shared validation workflow ([#201](https://github.com/Bedatty-Engineering/modules-hub/issues/201)) — by @bedatty
+
 ## [2.4.8](https://github.com/Bedatty-Engineering/modules-hub/compare/v2.4.7...v2.4.8) (2026-12-13)
 
 ### 🐛 Fixes
