@@ -47,7 +47,7 @@ jobs:
 
       - name: Detect stacks
         id: changed
-        uses: Bedatty-Engineering/modules-hub/composite/terraform/detect-stacks@v1
+        uses: Bedatty-Engineering/modules-hub/composite/terraform/detect-stacks@v2
         with:
           stacks_dir: ${{ inputs.stacks_dir }}
           modules_dir: ${{ inputs.modules_dir }}
@@ -81,34 +81,34 @@ jobs:
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 
       - name: Mask secrets
-        uses: Bedatty-Engineering/modules-hub/composite/terraform/mask-secrets@v1
+        uses: Bedatty-Engineering/modules-hub/composite/terraform/mask-secrets@v2
 
       - name: Setup Terraform
-        uses: Bedatty-Engineering/modules-hub/composite/terraform/setup@v1
+        uses: Bedatty-Engineering/modules-hub/composite/terraform/setup@v2
         with:
           terraform_version: ${{ inputs.terraform_version }}
 
       - name: Verify Terraform Cloud token
-        uses: Bedatty-Engineering/modules-hub/composite/terraform/verify-tfc-token@v1
+        uses: Bedatty-Engineering/modules-hub/composite/terraform/verify-tfc-token@v2
         with:
           environment_label: ${{ inputs.environment_prefix }}${{ matrix.stack }}
 
       - name: Init (Makefile)
         if: inputs.use_makefile == true
-        uses: Bedatty-Engineering/modules-hub/composite/terraform/init-make@v1
+        uses: Bedatty-Engineering/modules-hub/composite/terraform/init-make@v2
         with:
           stack: ${{ matrix.stack }}
 
       - name: Validate (Makefile)
         if: inputs.use_makefile == true
-        uses: Bedatty-Engineering/modules-hub/composite/terraform/validate-make@v1
+        uses: Bedatty-Engineering/modules-hub/composite/terraform/validate-make@v2
         with:
           stack: ${{ matrix.stack }}
 
       - name: Plan (Makefile)
         id: plan_make
         if: inputs.use_makefile == true
-        uses: Bedatty-Engineering/modules-hub/composite/terraform/plan-make@v1
+        uses: Bedatty-Engineering/modules-hub/composite/terraform/plan-make@v2
         with:
           stack: ${{ matrix.stack }}
           plan_output_file: plan-output.txt
@@ -117,7 +117,7 @@ jobs:
       - name: Plan (directory)
         id: plan_direct
         if: inputs.use_makefile == false
-        uses: Bedatty-Engineering/modules-hub/composite/terraform/plan@v1
+        uses: Bedatty-Engineering/modules-hub/composite/terraform/plan@v2
         with:
           working_directory: ${{ inputs.stacks_dir }}/${{ matrix.stack }}
           plan_file: plan-output.txt
@@ -125,7 +125,7 @@ jobs:
 
       - name: Post plan to PR
         if: always() && inputs.post_plan_comment == true && github.event_name == 'pull_request'
-        uses: Bedatty-Engineering/modules-hub/composite/terraform/post-plan-comment@v1
+        uses: Bedatty-Engineering/modules-hub/composite/terraform/post-plan-comment@v2
         continue-on-error: true
         with:
           plan_outcome: ${{ steps.plan_make.outcome != 'skipped' && steps.plan_make.outcome || steps.plan_direct.outcome }}

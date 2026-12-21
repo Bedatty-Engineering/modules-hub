@@ -87,7 +87,7 @@ jobs:
     timeout-minutes: 15
     steps:
       - name: Preview tier-0
-        uses: Bedatty-Engineering/modules-hub/composite/config/promote-workflow-tier@v1
+        uses: Bedatty-Engineering/modules-hub/composite/config/promote-workflow-tier@v2
         with:
           tag: ${{ inputs.tag }}
           tier: tier-0
@@ -97,7 +97,7 @@ jobs:
           gpg-private-key: ${{ secrets.GPG_PRIVATE_KEY }}
           gpg-passphrase: ${{ secrets.GPG_PASSPHRASE }}
       - name: Preview tier-1
-        uses: Bedatty-Engineering/modules-hub/composite/config/promote-workflow-tier@v1
+        uses: Bedatty-Engineering/modules-hub/composite/config/promote-workflow-tier@v2
         with:
           tag: ${{ inputs.tag }}
           tier: tier-1
@@ -107,7 +107,7 @@ jobs:
           gpg-private-key: ${{ secrets.GPG_PRIVATE_KEY }}
           gpg-passphrase: ${{ secrets.GPG_PASSPHRASE }}
       - name: Preview tier-2
-        uses: Bedatty-Engineering/modules-hub/composite/config/promote-workflow-tier@v1
+        uses: Bedatty-Engineering/modules-hub/composite/config/promote-workflow-tier@v2
         with:
           tag: ${{ inputs.tag }}
           tier: tier-2
@@ -129,7 +129,7 @@ jobs:
       cancel-in-progress: false
     steps:
       - name: Promote release
-        uses: Bedatty-Engineering/modules-hub/composite/config/promote-workflow-tier@v1
+        uses: Bedatty-Engineering/modules-hub/composite/config/promote-workflow-tier@v2
         with:
           tag: ${{ inputs.tag }}
           tier: tier-0
@@ -150,7 +150,7 @@ jobs:
       cancel-in-progress: false
     steps:
       - name: Promote release
-        uses: Bedatty-Engineering/modules-hub/composite/config/promote-workflow-tier@v1
+        uses: Bedatty-Engineering/modules-hub/composite/config/promote-workflow-tier@v2
         with:
           tag: ${{ inputs.tag }}
           tier: tier-1
@@ -171,7 +171,7 @@ jobs:
       cancel-in-progress: false
     steps:
       - name: Promote release
-        uses: Bedatty-Engineering/modules-hub/composite/config/promote-workflow-tier@v1
+        uses: Bedatty-Engineering/modules-hub/composite/config/promote-workflow-tier@v2
         with:
           tag: ${{ inputs.tag }}
           tier: tier-2
