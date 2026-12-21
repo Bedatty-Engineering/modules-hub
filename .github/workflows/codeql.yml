@@ -77,7 +77,7 @@ jobs:
         if: >-
           matrix.language == 'actions'
           && inputs.filter_first_party_unpinned_tags != false
-        uses: Bedatty-Engineering/modules-hub/composite/hub/filter-codeql-sarif@v1
+        uses: Bedatty-Engineering/modules-hub/composite/hub/filter-codeql-sarif@v2
         with:
           sarif-directory: codeql-results
 

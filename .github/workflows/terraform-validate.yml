@@ -24,7 +24,7 @@ jobs:
           persist-credentials: false
 
       - name: Setup Terraform
-        uses: Bedatty-Engineering/modules-hub/composite/terraform/setup@v1
+        uses: Bedatty-Engineering/modules-hub/composite/terraform/setup@v2
         with:
           terraform_version: ${{ inputs.terraform_version }}
 

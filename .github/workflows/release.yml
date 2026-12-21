@@ -124,12 +124,12 @@ jobs:
           persist-credentials: true
 
       - name: Materialize release branches
-        uses: Bedatty-Engineering/modules-hub/composite/config/materialize-release-branches@v1
+        uses: Bedatty-Engineering/modules-hub/composite/config/materialize-release-branches@v2
         with:
           current_ref: ${{ inputs.ref }}
 
       - name: Setup GPG signing
-        uses: Bedatty-Engineering/modules-hub/composite/config/setup-gpg@v1
+        uses: Bedatty-Engineering/modules-hub/composite/config/setup-gpg@v2
         with:
           gpg_private_key: ${{ secrets.GPG_PRIVATE_KEY }}
           gpg_passphrase: ${{ secrets.GPG_PASSPHRASE }}
@@ -150,7 +150,7 @@ jobs:
 
       - name: "🚀 Semantic release"
         id: semantic-release
-        uses: Bedatty-Engineering/modules-hub/composite/config/semantic-release@v1
+        uses: Bedatty-Engineering/modules-hub/composite/config/semantic-release@v2
         with:
           target_ref: ${{ inputs.ref }}
           stable_ref: main
@@ -183,4 +183,4 @@ jobs:
 
       - name: Update floating major tag
         if: inputs.ref == 'main'
-        uses: Bedatty-Engineering/modules-hub/composite/config/update-floating-major-tag@v1
+        uses: Bedatty-Engineering/modules-hub/composite/config/update-floating-major-tag@v2

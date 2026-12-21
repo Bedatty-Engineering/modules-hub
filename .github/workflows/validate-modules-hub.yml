@@ -39,7 +39,7 @@ jobs:
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 
       - name: Verify release config
-        uses: Bedatty-Engineering/modules-hub/composite/hub/verify-release-config@v1
+        uses: Bedatty-Engineering/modules-hub/composite/hub/verify-release-config@v2
 
   # ----------------- Changed Files Detection (composite scope) -----------------
   changed-files:
@@ -85,7 +85,7 @@ jobs:
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 
       - name: Verify SHA / tag pinning
-        uses: Bedatty-Engineering/modules-hub/composite/hub/verify-composite-pinning@v1
+        uses: Bedatty-Engineering/modules-hub/composite/hub/verify-composite-pinning@v2
         with:
           files: ${{ needs.changed-files.outputs.action_files }}
 
@@ -102,6 +102,6 @@ jobs:
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 
       - name: Verify README exists for changed composites
-        uses: Bedatty-Engineering/modules-hub/composite/hub/verify-composite-readmes@v1
+        uses: Bedatty-Engineering/modules-hub/composite/hub/verify-composite-readmes@v2
         with:
           files: ${{ needs.changed-files.outputs.composite_dirs }}
